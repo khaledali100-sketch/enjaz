@@ -532,7 +532,8 @@ function itemFromProg(t,d,pth,p){return {src:t==='op'?'الخطة التشغيل
 const OWNK={club_progs:'owner',awareness:'owner',safety:'owner',sf_checks:'owner',sf_drills:'owner',sup_visits:'supervisor',sup_lessons:'host',sup_plc:'presenter',sup_meet:'supervisor',sup_exams:'supervisor',circulars:'owner'};
 function itemFromRow(c,r){const it=allItems().find(x=>x.ref&&x.ref.c===c&&x.ref.id===r.id);return it||{src:'',name:r.title||r.name||'',from:r.from||r.date,to:r.to||r.from||r.date,owner:r[OWNK[c]],status:r.status,ev:r.evidence,ref:{c,id:r.id}}}
 function staffOf(n){n=String(n||'').trim();if(!n)return null;return vals('staff').find(s=>String(s.name).trim()===n)||vals('sup_supervisors').find(s=>String(s.name).trim()===n&&s.phone)||null}
-function normPhone(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('05'))p='966'+p.slice(1);else if(p.length===9&&p.startsWith('5'))p='966'+p;return p}
+function normPhone(p){p=String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('05'))p='966'+p.slice(1);else if(p.length===9&&p.startsWith('5'))p='966'+p;else if(p.length===11&&/^01[0125]/.test(p))p='20'+p.slice(1);return p}
+const phoneKey=p=>{const d=normPhone(p);return d.length>=10?d:''};
 function waURL(phone,msg){const p=normPhone(phone);return 'https://wa.me/'+(p||'')+'?text='+encodeURIComponent(msg)}
 function appLink(){const u=String(S().appUrl||'').trim();return u&&!(window.ENJAZ_WEB&&/claude\.(ai|site)/.test(u))?u:APP_URL}
 function remindMsg(it){const t=todayISO(),es=endedState(it),url=appLink();
@@ -958,15 +959,19 @@ function drawDisCharts(d,ds,rows,res){
 const U_ROLES=[['principal','المدير'],['supervisor','مشرف مقيم'],['counselor','الموجه الطلابي'],['health','الموجه الصحي'],['activity','رائد النشاط'],['safety','منسق الأمن والسلامة'],['volunteer','منسق التطوع'],['admin','إداري'],['staff','معلم / مسؤول برنامج']];
 /* توحيد اسم شخص في المنصة كلها: يحدد رقم جواله من السجلات التي تحمل الاسم الصحيح (أو من الرقم المعطى)،
    ثم يعتبر كل اسم مسجّل بنفس الرقم صيغةً أخرى له، ويستبدل كل قيمة نصية مطابقة لإحدى الصيغ في كل البيانات. */
-function personRecs(){const out=[];const A=window.ENJAZ_AUTH;
+function personRecs(){const out=[];const A=window.ENJAZ_AUTH;if(A)(A.listUsers()||[]).forEach(u=>{if(u.wa)out.push({name:u.name,phone:u.wa})});
   vals('staff').forEach(x=>out.push({name:x.name,phone:x.phone}));vals('tachieve').forEach(x=>out.push({name:x.name,phone:x.phone}));vals('sup_supervisors').forEach(x=>out.push({name:x.name,phone:x.phone}));
   vals('clubs').forEach(c=>{out.push({name:c.supervisor,phone:c.phone});(c.teachers||[]).forEach(t=>out.push({name:t.name,phone:t.phone}))});
   if(A)(A.listUsers()||[]).forEach(u=>out.push({name:u.name,phone:u.phone||loginOf(u)}));return out.filter(r=>r.name)}
-function nameVariants(target,phone){const tk=nameKey(target),recs=personRecs(),phones=new Set();if(phone05(phone||''))phones.add(phone05(phone));
-  recs.forEach(r=>{if(nameKey(r.name)===tk&&phone05(r.phone||''))phones.add(phone05(r.phone))});
-  const keys=new Set();recs.forEach(r=>{const ph=phone05(r.phone||'');if(ph&&phones.has(ph))keys.add(nameKey(r.name))});
-  if(phones.size){recs.forEach(r=>{const ph=phone05(r.phone||'');if(nameKey(r.name)===tk&&(!ph||phones.has(ph)))keys.add(tk)})}
+function nameVariants(target,phone){const tk=nameKey(target),recs=personRecs(),phones=new Set();if(phoneKey(phone||''))phones.add(phoneKey(phone));
+  recs.forEach(r=>{if(nameKey(r.name)===tk&&phoneKey(r.phone||''))phones.add(phoneKey(r.phone))});
+  const keys=new Set();recs.forEach(r=>{const ph=phoneKey(r.phone||'');if(ph&&phones.has(ph))keys.add(nameKey(r.name))});
+  if(phones.size){recs.forEach(r=>{const ph=phoneKey(r.phone||'');if(nameKey(r.name)===tk&&(!ph||phones.has(ph)))keys.add(tk)})}
   return {phones:[...phones],keys}}
+/* استبدال رقم شخص في كل البيانات: كل حقل رقم (phone…) يطابق أحد الأرقام القديمة يصبح الرقم الجديد */
+function replacePhone(oldKeys,nv,name){let n=0;const walk=o=>{let ch=false;for(const k in o){const v=o[k];if(k==='students')continue;if(typeof v==='string'){if(/phone|mobile|jawal|^wa$/i.test(k)&&oldKeys.has(phoneKey(v))){o[k]=nv;n++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true}return ch};
+  COLLS.filter(c=>c!=='settings').forEach(c=>Object.keys(D[c]||{}).forEach(id=>{const o=clone(D[c][id]);if(walk(o))put(c,id,o)}));
+  if(name){const sk=vals('staff').find(x=>sameName(x.name,name));if(sk&&phoneKey(sk.phone)!==phoneKey(nv)){put('staff',sk.id,Object.assign(clone(sk),{phone:nv}));n++}}return n}
 async function unifyName(target,phone){const {phones,keys}=nameVariants(target,phone);if(!phones.length)return {phones,changed:0,docs:0,names:[]};
   const names=new Set();let changed=0,docs=0;
   const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){if(v!==target&&keys.has(nameKey(v))){names.add(v);o[i]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true})}
@@ -987,7 +992,7 @@ const SYN_RE=/^p(\d{10})(?:\.\d+)?@/;
 const loginOf=u=>{const m=SYN_RE.exec(u.email||'');return m?m[1]:(u.email||'')};
 function usersCard(){const us=(window.ENJAZ_AUTH.listUsers()||[]).sort((a,b)=>String(a.name||a.email).localeCompare(String(b.name||b.email),'ar'));
   return `<div class="card"><div class="row"><h3 style="flex:1">حسابات المستخدمين (${us.length})</h3><button class="btn sm" data-act="uBulk">👥 حسابات المنسوبين</button><button class="btn sm line" data-act="uAdd">+ مستخدم</button></div><p class="small muted">يدخل المستخدم برقم جواله أو ببريده مع كلمة المرور. الدور يحدد الأقسام التي يُدخل فيها (من جدول الصلاحيات)، وكل مستخدم يحدّث برامجه وإنجازاته المسندة باسمه.</p>
-  <div class="list">${us.map(u=>{const me=u.id===window.ENJAZ_AUTH.user.uid,syn=SYN_RE.test(u.email||'');return `<div class="item" style="cursor:default"><div class="row"><b style="flex:1">${esc(u.name||'—')}</b>${u.active===false?'<span class="st no">موقوف</span>':u.canAdd===false&&u.role!=='principal'?'<span class="st warn">🔒 عرض فقط</span>':'<span class="st ok">فعّال</span>'}</div><div class="m"><span dir="ltr">${esc(loginOf(u))}</span><span>${esc((U_ROLES.find(r=>r[0]===u.role)||['',u.role])[1])}</span>${u.staffId&&D.staff[u.staffId]?`<span>↔ ${esc(D.staff[u.staffId].name)}</span>`:''}</div>
+  <div class="list">${us.map(u=>{const me=u.id===window.ENJAZ_AUTH.user.uid,syn=SYN_RE.test(u.email||'');return `<div class="item" style="cursor:default"><div class="row"><b style="flex:1">${esc(u.name||'—')}</b>${u.active===false?'<span class="st no">موقوف</span>':u.canAdd===false&&u.role!=='principal'?'<span class="st warn">🔒 عرض فقط</span>':'<span class="st ok">فعّال</span>'}</div><div class="m"><span dir="ltr">${esc(loginOf(u))}</span>${u.wa?`<span>💬 <span dir="ltr">${esc(u.wa)}</span></span>`:''}<span>${esc((U_ROLES.find(r=>r[0]===u.role)||['',u.role])[1])}</span>${u.staffId&&D.staff[u.staffId]?`<span>↔ ${esc(D.staff[u.staffId].name)}</span>`:''}</div>
   <div class="row" style="margin-top:6px"><button class="btn sm line" data-act="uEdit" data-id="${u.id}">✎ تعديل</button>${me?'':`<button class="btn sm line" data-act="uReset" data-id="${u.id}">🔑 ${syn?'كلمة مرور جديدة':'رابط تغيير كلمة المرور'}</button>`}${me||u.role==='principal'?'':`<button class="btn sm line" data-act="uSecs" data-id="${u.id}">👁 الأقسام${(u.hide||[]).length?' ('+(u.hide||[]).length+' مخفي)':''}${(u.show||[]).length?' (+'+(u.show||[]).length+')':''}</button>`}${me||u.role==='principal'?'':`<button class="btn sm line" data-act="uAddLock" data-id="${u.id}">${u.canAdd===false?'🔓 السماح بالإضافة':'🔒 منع الإضافة'}</button>`}${me?'':`<button class="btn sm line" data-act="uToggle" data-id="${u.id}">${u.active===false?'تفعيل':'إيقاف'}</button>`}</div></div>`}).join('')}</div></div>`}
 /* إنشاء حسابات المنسوبين دفعة واحدة */
 function phone05(p){const d=normPhone(p);return /^9665\d{8}$/.test(d)?'0'+d.slice(3):''}
@@ -1006,7 +1011,7 @@ function bulkModal(){const cs=bulkCands();UI.bulk=cs;const ro=U_ROLES.filter(r=>
 function genPass(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(10000000+a[0]%90000000)}
 function credMsg(name,login,pass){const s=S();return `السلام عليكم ورحمة الله وبركاته\nأ. ${name}\nتم إنشاء حسابك في منصة «إنجاز»${s.school?' – '+s.school:''}.\nالرابط: ${appLink()}\nاسم الدخول: ${login}\nكلمة المرور: ${pass}\nبعد الدخول يمكنك تغيير كلمة المرور من زر 🔑 أعلى الشاشة.`}
 function credModal(list){UI.creds=list;openModal('بيانات الدخول',`<p class="small muted">أرسل لكل شخص بياناته بالضغط على زر الواتساب. <b>احتفظ بها الآن</b>؛ كلمات المرور لا تُحفظ في البرنامج، ويمكنك لاحقاً إصدار كلمة مرور جديدة من بطاقة المستخدم.</p><div class="list">${list.map(c=>`<div class="item" style="cursor:default"><div class="row"><b style="flex:1">${esc(c.name)}</b>${c.err?'<span class="st no">لم يُنشأ</span>':'<span class="st ok">جاهز</span>'}</div>${c.err?`<div class="small" style="color:#c0392b">${esc(c.err)}</div>`:`<div class="m"><span dir="ltr">${esc(c.login)}</span><span dir="ltr">🔑 ${esc(c.pass)}</span></div><div class="row" style="margin-top:6px"><a class="btn sm" target="_blank" rel="noopener" href="${waURL(c.login,credMsg(c.name,c.login,c.pass))}">💬 إرسال بالواتساب</a></div>`}</div>`).join('')}</div>`,'<button class="btn line" data-act="credCopy">📋 نسخ الكل</button>')}
-const U_SCHEMA=(isNew)=>[{k:'name',label:'الاسم',req:1},...(isNew?[{k:'email',label:'البريد الإلكتروني',req:1,ph:'name@example.com'},{k:'password',label:'كلمة مرور مبدئية (6 أحرف فأكثر)',req:1}]:[]),{k:'role',label:'الدور',t:'select',opts:U_ROLES,req:1},{k:'staffId',label:'ربطه بدليل المنسوبين (لمسؤولي البرامج)',t:'select',opts:()=>vals('staff').map(s=>[s.id,s.name])}];
+const U_SCHEMA=(isNew)=>[{k:'name',label:'الاسم',req:1},...(isNew?[{k:'email',label:'البريد الإلكتروني',req:1,ph:'name@example.com'},{k:'password',label:'كلمة مرور مبدئية (6 أحرف فأكثر)',req:1}]:[]),...(isNew?[]:[{k:'wa',label:'رقم الواتساب المعتمد (إن اختلف عن رقم الدخول، مثل رقم مصري +20…)',ph:'+20 10 1234 5678'}]),{k:'role',label:'الدور',t:'select',opts:U_ROLES,req:1},{k:'staffId',label:'ربطه بدليل المنسوبين (لمسؤولي البرامج)',t:'select',opts:()=>vals('staff').map(s=>[s.id,s.name])}];
 function vPrefs(){
   if(ME!=='principal')return head('الإعدادات')+'<div class="card empty">هذه الصفحة للمدير فقط</div>';
   const s=S(),pm=s.perms||DEFPERMS,pp=s.people||{},pins=s.pins||{};
@@ -1038,8 +1043,9 @@ const ACH_T_SCHEMA=[{k:'name',label:'اسم المعلم',req:1,full:1},{k:'spec
 const ACH_SCOPES=[['school','المدرسة','#6b7a76'],['edu','إدارة التعليم','#14806a'],['moe','الوزارة','#b8913a'],['reg','إقليمي','#8e44ad'],['intl','دولي','#c0392b']];
 const scopeChip=v=>{const x=ACH_SCOPES.find(s=>s[1]===v);return x?`<span class="st" style="background:${x[2]}1a;color:${x[2]}">${x[1]}</span>`:'<span class="muted small">—</span>'};
 const ACH_I_SCHEMA=[{k:'title',label:'الاسم (اسم الدورة / المسابقة / المبادرة)',req:1,full:1},{k:'scope',label:'مستوى الإنجاز',t:'select',opts:ACH_SCOPES.map(x=>x[1]),req:1},{k:'date',label:'التاريخ',t:'date'},{k:'evidence',label:'الشواهد',t:'evidence'}];
-function myPhone(){const u=myUser&&myUser(),st=ME_STAFF&&D.staff[ME_STAFF];return phone05((u&&u.phone)||'')||phone05((st&&st.phone)||'')}
-function isMyAch(t){if(!t||!ME)return false;const me=String(myName()||'').trim();if(me&&sameName(t.name,me))return true;const ph=myPhone();return !!ph&&phone05(t.phone||'')===ph}
+function myPhones(){const u=myUser&&myUser(),st=ME_STAFF&&D.staff[ME_STAFF];return [u&&u.phone,u&&u.wa,st&&st.phone].map(phoneKey).filter(Boolean)}
+function myPhone(){const u=myUser&&myUser(),st=ME_STAFF&&D.staff[ME_STAFF];return (u&&u.wa)||(u&&u.phone)||(st&&st.phone)||''}
+function isMyAch(t){if(!t||!ME)return false;const me=String(myName()||'').trim();if(me&&sameName(t.name,me))return true;const k=phoneKey(t.phone||'');return !!k&&myPhones().includes(k)}
 const myAchRow=()=>vals('tachieve').find(isMyAch);
 function canAch(t){if(addLocked())return false;if(can('ach'))return true;return isMyAch(t)}
 function vAchieve(){
@@ -1224,7 +1230,11 @@ const ACT={
   pwMine:()=>openModal('تغيير كلمة المرور',`<div class="form"><div class="fld full"><label>كلمة المرور الحالية</label><input id="pwOld" type="password" dir="ltr"></div><div class="fld full"><label>كلمة المرور الجديدة (8 أحرف فأكثر)</label><input id="pwNew" type="password" dir="ltr"></div><div class="fld full"><label>تأكيد كلمة المرور الجديدة</label><input id="pwNew2" type="password" dir="ltr"></div></div>`,'<button class="btn" data-act="pwSave">حفظ</button>'),
   pwSave:async()=>{const a=$('#pwOld').value,b=$('#pwNew').value;if(b.length<8){toast('كلمة المرور الجديدة قصيرة (8 أحرف فأكثر)');return}if(b!==$('#pwNew2').value){toast('التأكيد لا يطابق');return}try{await window.ENJAZ_AUTH.changePassword(a,b);closeModal();toast('تم تغيير كلمة المرور')}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}},
   uAdd:()=>editForm('إضافة مستخدم',U_SCHEMA(true),{role:'staff'},async o=>{if(String(o.password).length<6){toast('كلمة المرور قصيرة');return}try{await window.ENJAZ_AUTH.createUser(o);toast('أُنشئ حساب '+o.name);render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}}),
-  uEdit:el=>{const u=window.ENJAZ_AUTH.listUsers().find(x=>x.id===el.dataset.id);editForm('تعديل المستخدم',U_SCHEMA(false),u,async o=>{try{await window.ENJAZ_AUTH.updateUser(u.id,{name:o.name,role:o.role,staffId:o.staffId||''});toast('تم الحفظ');render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}})},
+  uEdit:el=>{const u=window.ENJAZ_AUTH.listUsers().find(x=>x.id===el.dataset.id);editForm('تعديل المستخدم',U_SCHEMA(false),u,async o=>{let wa=String(o.wa||'').trim();if(wa&&phoneKey(wa))wa=phoneKey(wa).startsWith('966')?'0'+phoneKey(wa).slice(3):'+'+phoneKey(wa);if(wa&&!phoneKey(wa)){toast('رقم الواتساب غير صحيح، اكتبه مع مفتاح الدولة مثل +20…');return}
+    try{await window.ENJAZ_AUTH.updateUser(u.id,{name:o.name,role:o.role,staffId:o.staffId||'',wa});let msg='تم الحفظ';
+      if(wa&&phoneKey(wa)!==phoneKey(u.wa||'')){const st=o.staffId&&D.staff[o.staffId],old=new Set([u.phone,u.wa,loginOf(u),st&&st.phone].map(phoneKey).filter(k=>k&&k!==phoneKey(wa)));const n=replacePhone(old,wa,o.name);
+        try{await window.ENJAZ_AUTH.addLogin(u.id,wa)}catch(e){}msg=`اعتُمد رقم الواتساب ${wa}، واستُبدل الرقم القديم في ${n} موضعاً في المنصة. ويستطيع الدخول برقمه السعودي أو بهذا الرقم.`;logOp('edit','users',u.id,{name:'رقم واتساب '+o.name+': '+wa})}
+      closeModal();openModal('تعديل المستخدم','<p>'+esc(msg)+'</p>','');render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}})},
   uToggle:async el=>{const u=window.ENJAZ_AUTH.listUsers().find(x=>x.id===el.dataset.id);try{await window.ENJAZ_AUTH.updateUser(u.id,{active:u.active===false});render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}},
   uReset:async el=>{const u=window.ENJAZ_AUTH.listUsers().find(x=>x.id===el.dataset.id);if(SYN_RE.test(u.email||'')){if(!await confirmBox('إصدار كلمة مرور جديدة لـ '+u.name+'؟ ستتوقف كلمة المرور القديمة.','نعم، أصدر كلمة جديدة'))return;try{const pass=genPass();await window.ENJAZ_AUTH.reissue(u.id,pass);credModal([{name:u.name,login:loginOf(u),pass}]);render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}return}try{await window.ENJAZ_AUTH.resetPassword(u.email);toast('أُرسل رابط تغيير كلمة المرور إلى '+u.email)}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}},
   logReload:()=>{UI.logRows=null;loadLog()},

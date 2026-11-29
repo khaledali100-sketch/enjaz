@@ -33,9 +33,21 @@ function asPhone(t) {
   if (d.length === 9 && d.startsWith('5')) d = '0' + d;
   return /^05\d{8}$/.test(d) ? d : '';
 }
+// رقم دولي (مثل المصري) يُخزَّن مفتاحه بالأرقام الكاملة مع مفتاح الدولة: logins/{2010xxxxxxxx}
+function intlKey(t) {
+  if (/@/.test(t || '')) return '';
+  let d = String(t || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 11 && /^01[0125]/.test(d)) d = '20' + d.slice(1);
+  return d.length >= 11 && !d.startsWith('0') ? d : '';
+}
 async function resolveLogin(t) {
   const ph = asPhone(t);
-  if (!ph) return { email: String(t || '').trim().toLowerCase(), phone: '' };
+  if (!ph) {
+    const ik = intlKey(t);
+    if (ik) { try { const s = await getDoc(doc(fs, 'logins', ik)); if (s.exists() && s.data().email) return { email: s.data().email, phone: ik }; } catch (e) {} return { email: 'p' + ik + '@' + LOGIN_DOMAIN, phone: ik }; }
+    return { email: String(t || '').trim().toLowerCase(), phone: '' };
+  }
   try { const s = await getDoc(doc(fs, 'logins', ph)); if (s.exists() && s.data().email) return { email: s.data().email, phone: ph }; } catch (e) {}
   return { email: phoneEmail(ph), phone: ph };
 }
@@ -153,8 +165,15 @@ const AUTH = {
       const nu = Object.assign({}, u, { email: em, phone: m[1], reissuedAt: new Date().toISOString() }); delete nu.id;
       await setDoc(doc(fs, 'users', cred.user.uid), nu);
       await setDoc(doc(fs, 'logins', m[1]), { email: em });
+      const wk = u.wa && (asPhone(u.wa) || intlKey(u.wa)); if (wk && wk !== m[1]) await setDoc(doc(fs, 'logins', wk), { email: em });
       await deleteDoc(doc(fs, 'users', uid));
     } finally { await signOut(sa); }
+  },
+  // رقم إضافي للدخول (مثل رقم الواتساب الدولي) يشير إلى نفس الحساب
+  addLogin: async (uid, phone) => {
+    const u = USERS[uid]; if (!u || !u.email) return;
+    const k = asPhone(phone) || intlKey(phone); if (!k) return;
+    await setDoc(doc(fs, 'logins', k), { email: u.email });
   },
   changePassword: async (cur, nw) => {
     const u = auth.currentUser;
