@@ -331,7 +331,7 @@ function scheduleRender(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=fal
 document.addEventListener('focusout',()=>{if(!deferred)return;setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.live)){deferred=false;render()}},60)});
 const ROUTES={oplog:vOplog,achieve:vAchieve,clubs:vClubs,safety:vSafety,dash:vDash,aware:vAware,byowner:vByOwner,conv:vConv,ended:vEnded,mine:vMine,home:vHome,op:vOp,pip:vPip,sup:vSup,dis:vDis,tasks:vTasks,upcoming:vUpcoming,circ:vCirc,prefs:vPrefs};
 /* أدوار ترى أقساماً محددة فقط */
-const ROLE_ROUTES={staff:['home','mine','tasks','upcoming','circ','achieve','ended','byowner'],supervisor:['home','mine','sup','clubs','upcoming','circ','ended','byowner']};
+const ROLE_ROUTES={staff:['home','mine','tasks','upcoming','circ','achieve','ended','byowner'],supervisor:['home','mine','tasks','sup','clubs','upcoming','circ','ended','byowner']};
 const routeOk=r=>!ROLE_ROUTES[ME]||ROLE_ROUTES[ME].includes(r);
 const route=()=>{const r=(location.hash||'#home').slice(1);if(!ROUTES[r])return 'home';if(!routeOk(r))return 'home';return r};
 const AFTER=[];
