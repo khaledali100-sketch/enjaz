@@ -71,7 +71,8 @@ avoid tables/code blocks in replies to him.
   tachieve cards merged. Names compare via `nameKey`/`sameName` (spaces, hamza, titles ignored).
 - WhatsApp number: `users/{uid}.wa` (edit user) — `replacePhone` swaps old numbers in all phone
   fields (not club students) and `AUTH.addLogin` adds `logins/{intl digits}` so the person can
-  log in with it. `normPhone` handles Egyptian 01… → 20…; `phoneKey` = intl digits.
+  log in with it; `contactOf(u)` (wa || login) is used in credential messages. Bulk accepts intl
+  numbers (synthetic email `p<intl digits>@…`). `normPhone` handles Egyptian 01… → 20…; `phoneKey` = intl digits.
 - One-time data seeds: `SEEDS` run by `runSeeds()` when the principal loads; ids kept in
   `settings.main.seeds` (e.g. gifted-club = نادي الموهوبين / محمد علي إسماعيل).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).

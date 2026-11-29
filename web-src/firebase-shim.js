@@ -24,7 +24,7 @@ window.ENJAZ_INLINE_MAX = INLINE_MAX_BYTES;
    logins/{05xxxxxxxx} = { email } يحدد البريد الحالي للرقم (يتغير عند إصدار كلمة مرور جديدة). */
 const LOGIN_DOMAIN = FIREBASE_CONFIG.authDomain;
 const phoneEmail = (ph, k) => 'p' + ph + (k ? '.' + k : '') + '@' + LOGIN_DOMAIN;
-const isPhoneEmail = e => /^p\d{10}(\.\d+)?@/.test(e || '') && String(e).endsWith('@' + LOGIN_DOMAIN);
+const isPhoneEmail = e => /^p\d{10,15}(\.\d+)?@/.test(e || '') && String(e).endsWith('@' + LOGIN_DOMAIN);
 function asPhone(t) {
   let d = String(t || '').replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
   if (!d || /@/.test(t)) return '';
@@ -144,7 +144,7 @@ const AUTH = {
   createUser: async ({ email, phone, password, name, role, staffId }) => {
     secondary = secondary || initializeApp(FIREBASE_CONFIG, 'secondary');
     const sa = getAuth(secondary);
-    const ph = phone ? asPhone(phone) : '';
+    const ph = phone ? (asPhone(phone) || intlKey(phone)) : '';
     if (phone && !ph) throw { code: 'enjaz/bad-phone' };
     const em = ph ? phoneEmail(ph) : String(email).trim().toLowerCase();
     if (ph) { try { const s = await getDoc(doc(fs, 'logins', ph)); if (s.exists()) throw { code: 'enjaz/phone-used' }; } catch (e) { if (e && e.code === 'enjaz/phone-used') throw e; } }
@@ -156,7 +156,7 @@ const AUTH = {
   },
   // إصدار كلمة مرور جديدة لحساب رقم جوال: حساب دخول جديد لنفس المستخدم، ويُلغى القديم.
   reissue: async (uid, password) => {
-    const u = USERS[uid]; const m = /^p(\d{10})(?:\.(\d+))?@/.exec((u && u.email) || '');
+    const u = USERS[uid]; const m = /^p(\d{10,15})(?:\.(\d+))?@/.exec((u && u.email) || '');
     if (!m) throw { code: 'enjaz/not-phone' };
     secondary = secondary || initializeApp(FIREBASE_CONFIG, 'secondary');
     const sa = getAuth(secondary), k = (+(m[2] || 0)) + 1, em = phoneEmail(m[1], k);
