@@ -953,6 +953,31 @@ function drawDisCharts(d,ds,rows,res){
 
 /* ============ الإعدادات ============ */
 const U_ROLES=[['principal','المدير'],['supervisor','مشرف مقيم'],['counselor','الموجه الطلابي'],['health','الموجه الصحي'],['activity','رائد النشاط'],['safety','منسق الأمن والسلامة'],['volunteer','منسق التطوع'],['admin','إداري'],['staff','معلم / مسؤول برنامج']];
+/* توحيد اسم شخص في المنصة كلها: يحدد رقم جواله من السجلات التي تحمل الاسم الصحيح (أو من الرقم المعطى)،
+   ثم يعتبر كل اسم مسجّل بنفس الرقم صيغةً أخرى له، ويستبدل كل قيمة نصية مطابقة لإحدى الصيغ في كل البيانات. */
+function personRecs(){const out=[];const A=window.ENJAZ_AUTH;
+  vals('staff').forEach(x=>out.push({name:x.name,phone:x.phone}));vals('tachieve').forEach(x=>out.push({name:x.name,phone:x.phone}));vals('sup_supervisors').forEach(x=>out.push({name:x.name,phone:x.phone}));
+  vals('clubs').forEach(c=>{out.push({name:c.supervisor,phone:c.phone});(c.teachers||[]).forEach(t=>out.push({name:t.name,phone:t.phone}))});
+  if(A)(A.listUsers()||[]).forEach(u=>out.push({name:u.name,phone:u.phone||loginOf(u)}));return out.filter(r=>r.name)}
+function nameVariants(target,phone){const tk=nameKey(target),recs=personRecs(),phones=new Set();if(phone05(phone||''))phones.add(phone05(phone));
+  recs.forEach(r=>{if(nameKey(r.name)===tk&&phone05(r.phone||''))phones.add(phone05(r.phone))});
+  const keys=new Set();recs.forEach(r=>{const ph=phone05(r.phone||'');if(ph&&phones.has(ph))keys.add(nameKey(r.name))});
+  if(phones.size){recs.forEach(r=>{const ph=phone05(r.phone||'');if(nameKey(r.name)===tk&&(!ph||phones.has(ph)))keys.add(tk)})}
+  return {phones:[...phones],keys}}
+async function unifyName(target,phone){const {phones,keys}=nameVariants(target,phone);if(!phones.length)return {phones,changed:0,docs:0,names:[]};
+  const names=new Set();let changed=0,docs=0;
+  const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){if(v!==target&&keys.has(nameKey(v))){names.add(v);o[i]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true})}
+    else for(const k in o){const v=o[k];if(typeof v==='string'){if(v!==target&&v.length<60&&keys.has(nameKey(v))){names.add(v);o[k]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true}return ch};
+  const W=[];COLLS.filter(c=>c!=='settings').forEach(c=>Object.keys(D[c]||{}).forEach(id=>{const o=clone(D[c][id]);if(walk(o))W.push([c,id,o])}));
+  // دمج بطاقات الإنجازات المكررة لنفس الشخص قبل الحفظ
+  const tw=new Map(W.filter(w=>w[0]==='tachieve').map(w=>[w[1],w[2]])),cur=vals('tachieve').map(t=>tw.get(t.id)||t).filter(t=>t.name===target),drop=new Set();let merged=0;
+  if(cur.length>1){const keep=clone(cur[0]);cur.slice(1).forEach(t=>{keep.items=(keep.items||[]).concat(t.items||[]);keep.phone=keep.phone||t.phone;keep.spec=keep.spec||t.spec;drop.add(t.id)});merged=cur.length;
+    const w=W.find(w=>w[0]==='tachieve'&&w[1]===cur[0].id);if(w)w[2]=keep;else W.push(['tachieve',cur[0].id,keep])}
+  W.forEach(([c,id,o])=>{if(c==='tachieve'&&drop.has(id))return;put(c,id,o);docs++});drop.forEach(id=>del('tachieve',id));
+  const st=clone(S());if(st.people&&walk(st.people)){put('settings','main',st);docs++}
+  const A=window.ENJAZ_AUTH;if(A)for(const u of (A.listUsers()||[]))if(u.name!==target&&keys.has(nameKey(u.name))){names.add(u.name);await A.updateUser(u.id,{name:target});changed++}
+  logOp('edit','staff','unify',{name:'توحيد الاسم: '+target+' ← '+[...names].join('، ')});return {phones,changed,docs,names:[...names],merged}}
+function unifyReport(target,r){return r.phones.length?(r.changed?`وُحّد اسم «${esc(target)}» (الجوال ${esc(r.phones.join('، '))}) في ${r.changed} موضعاً. الصيغ التي استُبدلت: ${esc(r.names.join('، '))}.${r.merged?` ودُمجت ${r.merged} بطاقات إنجازات في بطاقة واحدة.`:''}`:`الاسم «${esc(target)}» موحّد أصلاً في كل المنصة (الجوال ${esc(r.phones.join('، '))}).`):`لم أجد رقم جوال مسجلاً لـ «${esc(target)}»، فلم يُغيَّر شيء. اكتب رقم جواله في خانة الجوال.`}
 function lockCard(){const s=S(),lk=!!s.lockAll,us=window.ENJAZ_AUTH?(window.ENJAZ_AUTH.listUsers()||[]).filter(u=>u.role!=='principal'&&u.canAdd===false).length:0;
   return `<div class="card" style="border-inline-start:4px solid ${lk?'var(--no,#c0392b)':'var(--ok,#1d8a55)'}"><div class="row"><h3 style="flex:1">${lk?'🔒 الإضافة مغلقة':'🔓 الإضافة مفتوحة'}</h3><button class="btn sm ${lk?'':'line'}" data-act="lockAll">${lk?'فتح الإضافة للجميع':'إغلاق الإضافة للجميع'}</button></div><p class="small muted">${lk?'لا يستطيع أي مستخدم غير المدير إضافة أو تعديل أي بيانات الآن، ويمكنهم العرض فقط.':'يضيف كل مستخدم ما يخصه حسب صلاحياته.'+(us?` (ممنوع من الإضافة فردياً: ${us})`:'')+' ويمكنك أيضاً منع مستخدم بعينه من بطاقته في «حسابات المستخدمين».'}</p></div>`}
 const SYN_RE=/^p(\d{10})(?:\.\d+)?@/;
@@ -986,6 +1011,7 @@ function vPrefs(){
   `<div class="card"><div class="row"><h3 style="flex:1">بيانات المدرسة والمستخدمين</h3><button class="btn sm" data-act="prefEdit">✎ تعديل</button></div>
   <p><b>المدرسة:</b> ${esc(s.school||'—')}</p><div class="tw"><table><thead><tr><th>الدور</th><th>الاسم</th>${window.ENJAZ_WEB?'':'<th>رمز الدخول</th>'}</tr></thead><tbody>${Object.keys(ROLES).map(r=>`<tr><td>${esc(roleLabel(r))}</td><td>${esc(pp[r]||'—')}</td>${window.ENJAZ_WEB?'':`<td>${pins[r]?'<span class="st ok">محدد</span>':'<span class="st no">غير محدد</span>'}</td>`}</tr>`).join('')}</tbody></table></div></div>
   ${lockCard()}
+  ${window.ENJAZ_AUTH?`<div class="card"><h3>توحيد اسم شخص في المنصة</h3><p class="small muted">اكتب الاسم الصحيح ورقم جواله؛ كل اسم مسجّل بنفس الرقم (في الدليل، والإنجازات، والأندية، والحسابات) يُعتبر نفس الشخص، ويُستبدل في كل البرامج والخطط والسجلات بالاسم الصحيح.</p><div class="row" style="gap:6px"><input class="inp" id="unName" placeholder="الاسم الصحيح" style="flex:2;min-width:140px"><input class="inp" id="unPhone" dir="ltr" inputmode="numeric" placeholder="05xxxxxxxx" style="flex:1;min-width:110px"><button class="btn sm" data-act="unifyGo">توحيد</button></div></div>`:''}
   <div class="card"><h3>صلاحيات الإدخال (كلٌّ فيما يخصه)</h3><p class="small muted">المدير بصلاحيات كاملة. حدد الأقسام التي يحق لكل مستخدم الإدخال فيها، ويبقى بقية الأقسام للعرض فقط.</p>
   <div class="tw"><table class="perm"><thead><tr><th>القسم</th>${PERM_ROLES().map(r=>`<th>${esc(roleLabel(r))}</th>`).join('')}</tr></thead><tbody>${Object.entries(MODS).map(([m,l])=>`<tr><td>${l}</td>${PERM_ROLES().map(r=>`<td><input type="checkbox" data-chg="perm" data-r="${r}" data-m="${m}" ${(pm[r]||DEFPERMS[r]||[]).includes(m)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
   <div class="card">${tableView('staff')}<p class="small muted">يُستخدم الدليل لاختيار المسؤولين وإرسال تذكيرات واتساب لهم.</p></div>
@@ -1177,6 +1203,7 @@ const ACT={
     openModal('الأقسام الظاهرة لـ '+(u.name||''),`<p class="small muted">ألغِ تحديد القسم لإخفائه عن هذا المستخدم.${rr?' الأقسام غير المتاحة لدوره لا تظهر هنا.':''}</p><div class="list">${SECTIONS.filter(([k])=>!rr||rr.includes(k)).map(([k,l])=>`<label class="item row" style="cursor:pointer;gap:8px"><input type="checkbox" data-sec="${k}" ${hide.includes(k)?'':'checked'}><b style="flex:1">${esc(l)}</b></label>`).join('')}</div>`,'<button class="btn" data-act="uSecsSave">حفظ</button>')},
   uSecsSave:async()=>{const hide=[...document.querySelectorAll('[data-sec]')].filter(x=>!x.checked).map(x=>x.dataset.sec);try{await window.ENJAZ_AUTH.updateUser(UI.secU,{hide});closeModal();toast('تم الحفظ');render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}},
   achMine:()=>{if(myAchRow()){UI.achOpen=myAchRow().id;render();return}const id=uid(),st=ME_STAFF&&D.staff[ME_STAFF];put('tachieve',id,{id,name:myName(),spec:(st&&st.title)||'',phone:myPhone(),items:[]});UI.achOpen=id;toast('أُضيفت بطاقتك، أضف إنجازاتك الآن');render()},
+  unifyGo:async()=>{const n=$('#unName').value.trim(),ph=$('#unPhone').value;if(!n){toast('اكتب الاسم الصحيح');return}const r=await unifyName(n,ph);openModal('توحيد الاسم',`<p>${unifyReport(n,r)}</p>`,'');render()},
   uBulk:()=>bulkModal(),
   bulkAll:()=>document.querySelectorAll('[data-bulk]').forEach(x=>x.checked=true),
   bulkNone:()=>document.querySelectorAll('[data-bulk]').forEach(x=>x.checked=false),
@@ -1297,6 +1324,8 @@ const SEEDS=[{id:'gifted-club',run:()=>{const has=vals('clubs').some(c=>/موه�
   if(!vals('staff').some(x=>normAr(String(x.name||'').trim())===normAr(sup))){const sid=uid();put('staff',sid,{id:sid,name:sup,title:'منسق الموهوبين',phone:''})}}}];
 SEEDS.push({id:'mahmoud-hide',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return true;const us=(A.listUsers()||[]).filter(u=>u.role==='supervisor'&&/محمود/.test(u.name||''));if(!us.length)return false;
   us.forEach(u=>A.updateUser(u.id,{hide:[...new Set([...(u.hide||[]),'clubs','circ'])]}).catch(()=>{}))}});
+SEEDS.push({id:'unify-abdullah-alaa',run:()=>{if(!window.ENJAZ_AUTH)return false;const t='عبد الله علاء',v=nameVariants(t);if(!v.phones.length)return false;
+  unifyName(t).then(r=>{setTimeout(()=>openModal('توحيد الاسم',`<p>${unifyReport(t,r)}</p>`,''),500)})}});
 function runSeeds(){if(ME!=='principal'||!D.settings||!D.settings.main)return;const done=S().seeds||[],todo=SEEDS.filter(x=>!done.includes(x.id));if(!todo.length)return;
   const ok=todo.filter(x=>{try{return x.run()!==false}catch(e){console.warn('seed',x.id,e);return false}});if(!ok.length)return;const st=clone(S());st.seeds=done.concat(ok.map(x=>x.id));put('settings','main',st);render()}
 async function boot(){

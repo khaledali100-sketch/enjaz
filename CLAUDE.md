@@ -65,6 +65,9 @@ avoid tables/code blocks in replies to him.
   byowner); supervisor (home, mine, tasks, sup, clubs, upcoming, circ, ended, byowner).
   Per-user hidden sections: `users/{uid}.hide` (principal edits via «👁 الأقسام», `SECTIONS`); seed
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.
+- Name unification: `unifyName(target,phone)` (prefs card «توحيد اسم شخص»): names sharing the
+  person's phone are variants; every matching string in all docs + users is replaced, duplicate
+  tachieve cards merged. Names compare via `nameKey`/`sameName` (spaces, hamza, titles ignored).
 - One-time data seeds: `SEEDS` run by `runSeeds()` when the principal loads; ids kept in
   `settings.main.seeds` (e.g. gifted-club = نادي الموهوبين / محمد علي إسماعيل).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
