@@ -328,7 +328,9 @@ let rq=false,deferred=false,charts=[];
 function scheduleRender(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;const a=document.activeElement;if(a&&a.dataset&&a.dataset.live&&$('#app').contains(a)){deferred=true;return}render()})}
 document.addEventListener('focusout',()=>{if(!deferred)return;setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.live)){deferred=false;render()}},60)});
 const ROUTES={oplog:vOplog,achieve:vAchieve,clubs:vClubs,safety:vSafety,dash:vDash,aware:vAware,byowner:vByOwner,conv:vConv,ended:vEnded,mine:vMine,home:vHome,op:vOp,pip:vPip,sup:vSup,dis:vDis,tasks:vTasks,upcoming:vUpcoming,circ:vCirc,prefs:vPrefs};
-const route=()=>{const r=(location.hash||'#home').slice(1);return ROUTES[r]?r:'home'};
+/* المعلم (دور staff) يرى هذه الأقسام فقط */
+const STAFF_ROUTES=['home','mine','tasks','upcoming','circ','achieve','ended','byowner'];
+const route=()=>{const r=(location.hash||'#home').slice(1);if(!ROUTES[r])return 'home';if(ME==='staff'&&!STAFF_ROUTES.includes(r))return 'home';return r};
 const AFTER=[];
 function render(){
   charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[];AFTER.length=0;
@@ -371,13 +373,14 @@ function vHome(){
   const mine=myItems(items).filter(x=>{const e=endedState(x);return e&&!e.ok}).length;
   const tiles=[['op','الخطة التشغيلية'],['pip','خطة تحسين الأداء المدرسي'],['sup','الإشراف التربوي المقيم'],['dis','الانضباط المدرسي'],['tasks','المهام اليومية',today],['upcoming','برامج قريبة',up],['circ','التعاميم',circ],['clubs','الأندية',0],['achieve','إنجازات المعلمين',0],['safety','منسق الأمن والسلامة',vals('sf_maint').filter(m=>m.fix!=='تم الإصلاح'&&m.fix!=='تمت الصيانة').length,'red'],['aware','برامج وحدة الوعي الفكري',vals('awareness').filter(a=>(a.to||a.date)>=t).length],['ended','البرامج المنتهية',endRed,'red'],['byowner','البرامج حسب المسؤول'],['conv','تحويل التاريخ']];
   if(ME&&(ME==='staff'||myItems(items).length))tiles.unshift(['mine','برامجي',mine,'red']);
+  if(ME==='staff')for(let i=tiles.length-1;i>=0;i--)if(!STAFF_ROUTES.includes(tiles[i][0]))tiles.splice(i,1);
   if(ME==='principal'){tiles.push(['oplog','سجل العمليات']);tiles.push(['prefs','الإعدادات والمستخدمون'])}
   const h=d.getHours();
   return `<section class="hero"><div class="greet">${h<12?'صباح الخير':'مساء الخير'}${ME&&myName()?' أ. '+esc(myName()):''}</div>
   <div class="day">${fDay.format(d)}</div>
   <div class="dates" data-act="go" data-r="conv" title="تحويل التاريخ"><div><small>التاريخ الهجري</small><b>${fH.format(d)}</b></div><div><small>التاريخ الميلادي</small><b>${fG.format(d)}</b></div></div>
   <div class="clock" id="clock">${pad(h)}:${pad(d.getMinutes())}</div></section>
-  <div class="tiles"><a class="tile wide" href="#dash"><div class="ic">${icon('dash')}</div><div><b>لوحة المؤشرات</b><small>نظرة شاملة على الإنجاز والانضباط والمتابعة</small></div></a>${tiles.map(([k,l,b,bc])=>`<a class="tile" href="#${k}">${b?`<span class="badge ${bc||''}">${b}</span>`:''}<div class="ic">${icon(k)}</div><b>${l}</b></a>`).join('')}</div>
+  <div class="tiles">${ME==='staff'?'':`<a class="tile wide" href="#dash"><div class="ic">${icon('dash')}</div><div><b>لوحة المؤشرات</b><small>نظرة شاملة على الإنجاز والانضباط والمتابعة</small></div></a>`}${tiles.map(([k,l,b,bc])=>`<a class="tile" href="#${k}">${b?`<span class="badge ${bc||''}">${b}</span>`:''}<div class="ic">${icon(k)}</div><b>${l}</b></a>`).join('')}</div>
   ${!ME?`<p class="muted small" style="text-align:center;margin-top:18px">للإدخال والتحديث: <a href="#" data-act="login">سجّل الدخول</a> بأحد الأدوار الأربعة (المدير، الموجه الطلابي، رائد النشاط، الإداري).</p>`:''}`;
 }
 /* ============ تحويل التاريخ ============ */
