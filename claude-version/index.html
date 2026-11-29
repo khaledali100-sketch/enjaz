@@ -1288,6 +1288,7 @@ async function boot(){
     MODE='db';setDot('');let first=0;const tm=setTimeout(()=>{if(first<COLLS.length)toast('الاتصال بطيء؛ قد لا تظهر أحدث البيانات بعد')},10000);
     COLLS.forEach(c=>{let got=false;DB.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});D[c]=m;if(!got&&!s.metadata.fromCache){got=true;if(++first===COLLS.length){clearTimeout(tm);setDot('ok');setTimeout(runSeeds,300)}}scheduleRender()},err=>{console.warn(c,err);setDot('err')})});
     setTimeout(()=>{if(first>0)setDot('ok')},4000);
+    setTimeout(runSeeds,8000);
     try{ASSETS=await cl.use('assets')}catch(e){}
     try{USER=await cl.use('user');if(USER)MYUID=await USER.id()}catch(e){}
   }else{MODE='local';lsLoad();setDot('local');render();setTimeout(runSeeds,300)}
