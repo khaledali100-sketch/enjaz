@@ -63,7 +63,8 @@ avoid tables/code blocks in replies to him.
   Club supervisor (name match, `isClubSup`) adds/edits his club's `club_progs`.
   `ROLE_ROUTES` limits visible sections: staff (home, mine, tasks, upcoming, circ, achieve, ended,
   byowner); supervisor (home, mine, tasks, sup, clubs, upcoming, circ, ended, byowner).
-  Per-user hidden sections: `users/{uid}.hide` (principal edits via «👁 الأقسام», `SECTIONS`); seed
+  Per-user sections: `users/{uid}.hide` / `.show` (extra beyond role) via «👁 الأقسام» (`SECTIONS`);
+  clubs auto-visible to club supervisors/roster teachers (`inAnyClub`). Seed
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.
 - Name unification: `unifyName(target,phone)` (prefs card «توحيد اسم شخص»): names sharing the
   person's phone are variants; every matching string in all docs + users is replaced, duplicate
