@@ -519,12 +519,12 @@ function allItems(){
 function endedState(it){const end=it.to||it.from;if(!end||end>=todayISO())return null;const r=[];if(!it.status)r.push('لم يحدد التنفيذ');else if(it.status==='لم ينفذ')r.push('لم يُنفّذ');if(!(it.ev||[]).length)r.push('لم تُرفق الشواهد');return {ok:!r.length,reasons:r}}
 const endOf=(p,from,to)=>endedState({from,to,status:p.status,ev:p.evidence});
 const rowCls=e=>e?(e.ok?'rg':'rr'):'';
-function itemsOf(name,items){const me=String(name||'').trim();if(!me)return [];return (items||allItems()).filter(x=>String(x.owner||'').trim()===me)}
+function itemsOf(name,items){const me=String(name||'').trim();if(!me)return [];return (items||allItems()).filter(x=>sameName(x.owner,me))}
 function myItems(items){return itemsOf(myName(),items)}
 function getItemObj(ref){if(ref.tid){const o=D[ref.c][ref.id];return o&&(o.teachers||[]).find(t=>t.id===ref.tid)}if(ref.t){const T=TREES[ref.t],n=getNode(D[T.coll][ref.d],T,ref.p.split('.'));return (n&&n.programs||[]).find(x=>x.id===ref.x)}return D[ref.c][ref.id]}
 function updateItem(ref,patch){if(ref.tid){mutate(ref.c,ref.id,o=>{o.teachers=(o.teachers||[]).map(t=>t.id===ref.tid?Object.assign(t,patch):t)});return}if(ref.t){const T=TREES[ref.t];mutate(T.coll,ref.d,dom=>{const n=getNode(dom,T,ref.p.split('.'));n.programs=n.programs.map(p=>p.id===ref.x?Object.assign(p,patch):p)})}else mutate(ref.c,ref.id,o=>Object.assign(o,patch))}
 const refMod=ref=>ref.t?ref.t:(ref.c==='circulars'?'circ':ref.c==='awareness'?'aw':(ref.c==='safety'||ref.c.startsWith('sf_'))?'sf':(ref.c==='club_progs'||ref.c==='club_tprogs')?'clubs':'sup');
-function canExec(it){if(!ME||!it||!it.ref||addLocked())return false;if(can(refMod(it.ref)))return true;const me=String(myName()||'').trim();return !!me&&String(it.owner||'').trim()===me}
+function canExec(it){if(!ME||!it||!it.ref||addLocked())return false;if(can(refMod(it.ref)))return true;const me=String(myName()||'').trim();return !!me&&sameName(it.owner,me)}
 function execForm(it){const o=getItemObj(it.ref);if(!o){toast('تعذّر العثور على البرنامج');return}const lv=!it.ref.c||it.ref.c==='circulars'||!!it.ref.tid;
   editForm('تحديث التنفيذ – '+it.name,[{k:'status',label:'التنفيذ',t:'status'},...(lv?[{k:'level',label:'مستوى التنفيذ',t:'level'}]:[]),{k:'evidence',label:'الشواهد',t:'evidence'}],o,v=>{const pt={status:v.status,evidence:v.evidence};if(lv)pt.level=v.level;updateItem(it.ref,pt);toast(v.status==='نفذ'&&v.evidence.length?'تم التحديث – البرنامج مكتمل ✔':'تم التحديث')})}
 function itemFromProg(t,d,pth,p){return {src:t==='op'?'الخطة التشغيلية':'خطة تحسين الأداء',name:p.name,from:p.from,to:p.to||p.from,owner:p.owner,status:p.status,place:p.place,ev:p.evidence,ref:{t,d,p:pth,x:p.id}}}
@@ -648,8 +648,8 @@ const TABLES={
 const OWN_MODS={supervisor:['sup']};
 function ownMode(T){return !!(ME&&OWN_MODS[ME]&&OWN_MODS[ME].includes(T.mod)&&!can(T.mod)&&!addLocked())}
 function ownsRow(T,r){if(can(T.mod))return true;if(T.coll==='club_progs'&&r&&isClubSup(r.clubId))return true;if(!ownMode(T)||!r)return false;const me=String(myName()||'').trim();if(!me)return false;
-  if(T.coll==='sup_supervisors')return String(r.name||'').trim()===me;if(String(r.supervisor||'').trim()===me)return true;return String(r.by||'').trim()===me}
-function isClubSup(cid){const c=D.clubs[cid],me=String(myName()||'').trim();return !!(c&&me&&!addLocked()&&String(c.supervisor||'').trim()===me)}
+  if(T.coll==='sup_supervisors')return sameName(r.name,me);if(sameName(r.supervisor,me))return true;return sameName(r.by,me)}
+function isClubSup(cid){const c=D.clubs[cid],me=String(myName()||'').trim();return !!(c&&me&&!addLocked()&&sameName(c.supervisor,me))}
 function canAddRow(T){return can(T.mod)||(ownMode(T)&&T.coll!=='sup_supervisors')||(T.coll==='club_progs'&&isClubSup(UI.club))}
 function tableView(key,opts){
   const T=TABLES[key],TC=typeof TABLES[key].cols==='function'?TABLES[key].cols():TABLES[key].cols,ed=can(T.mod),addOk=canAddRow(T),f=UI.f[key]||'';opts=opts||{};
@@ -690,7 +690,7 @@ const tPhone=(p,t)=>{const c=D.clubs[p.clubId],ct=clubTeachers(c).find(x=>x.id==
 const TT_SCHEMA=[{k:'name',label:'اسم المعلم',req:1},{k:'spec',label:'التخصص'}];
 function parseTeachers(txt,old){const prev=old||[];return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.search(/\s*[-–—:]\s*/);const name=(i>0?l.slice(0,i):l).trim(),spec=(i>0?l.slice(i).replace(/^\s*[-–—:]\s*/,''):'').trim();const o=prev.find(x=>x.name===name);return o?Object.assign({},o,{spec:spec||o.spec}):{id:uid(),name,spec,status:'',evidence:[]}})}
 const tlistOf=a=>(a||[]).map(t=>t.name+(t.spec?' - '+t.spec:'')).join('\n');
-function canTeacher(t){if(addLocked())return false;if(can('clubs'))return true;const me=String(myName()||'').trim();return !!me&&String(t.name||'').trim()===me}
+function canTeacher(t){if(addLocked())return false;if(can('clubs'))return true;const me=String(myName()||'').trim();return !!me&&sameName(t.name,me)}
 function tprogsView(c,ed){
   const ps=vals('club_tprogs').filter(p=>p.clubId===c.id).sort((a,b)=>String(b.from||'').localeCompare(String(a.from||'')));
   const all=ps.flatMap(p=>p.teachers||[]),dn=all.filter(t=>t.status==='نفذ').length;
@@ -966,7 +966,7 @@ function usersCard(){const us=(window.ENJAZ_AUTH.listUsers()||[]).sort((a,b)=>St
 /* إنشاء حسابات المنسوبين دفعة واحدة */
 function phone05(p){const d=normPhone(p);return /^9665\d{8}$/.test(d)?'0'+d.slice(3):''}
 function guessRole(t){t=normAr(t||'');if(/مشرف/.test(t))return 'supervisor';if(/صحي/.test(t))return 'health';if(/موجه|مرشد/.test(t))return 'counselor';if(/نشاط/.test(t))return 'activity';if(/امن|سلامه/.test(t))return 'safety';if(/تطوع/.test(t))return 'volunteer';if(/وكيل|اداري/.test(t))return 'admin';return 'staff'}
-function bulkCands(){const us=window.ENJAZ_AUTH.listUsers()||[],key=n=>normAr(String(n||'').trim()),m=new Map();
+function bulkCands(){const us=window.ENJAZ_AUTH.listUsers()||[],key=n=>nameKey(n),m=new Map();
   const add=(name,phone,title,staffId)=>{const k=key(name);if(!k)return;const o=m.get(k)||{name:String(name).trim(),phone:'',title:'',staffId:''};if(!o.phone&&phone05(phone))o.phone=phone05(phone);if(!o.title&&title)o.title=title;if(staffId&&!o.staffId)o.staffId=staffId;m.set(k,o)};
   vals('staff').forEach(x=>add(x.name,x.phone,x.title,x.id));vals('sup_supervisors').forEach(x=>add(x.name,x.phone,'مشرف مقيم'+(x.subjects?' – '+x.subjects:'')));vals('tachieve').forEach(x=>add(x.name,x.phone,x.spec?'معلم '+x.spec:''));vals('clubs').forEach(c=>(c.teachers||[]).forEach(t=>add(t.name,t.phone,t.spec?'معلم '+t.spec:'')));
   const pp=S().people||{};Object.entries(pp).forEach(([r,n])=>{if(r!=='principal'&&n)add(n,'',r==='admin'?'':ROLES[r])});
@@ -1011,12 +1011,17 @@ const ACH_T_SCHEMA=[{k:'name',label:'اسم المعلم',req:1,full:1},{k:'spec
 const ACH_SCOPES=[['school','المدرسة','#6b7a76'],['edu','إدارة التعليم','#14806a'],['moe','الوزارة','#b8913a'],['reg','إقليمي','#8e44ad'],['intl','دولي','#c0392b']];
 const scopeChip=v=>{const x=ACH_SCOPES.find(s=>s[1]===v);return x?`<span class="st" style="background:${x[2]}1a;color:${x[2]}">${x[1]}</span>`:'<span class="muted small">—</span>'};
 const ACH_I_SCHEMA=[{k:'title',label:'الاسم (اسم الدورة / المسابقة / المبادرة)',req:1,full:1},{k:'scope',label:'مستوى الإنجاز',t:'select',opts:ACH_SCOPES.map(x=>x[1]),req:1},{k:'date',label:'التاريخ',t:'date'},{k:'evidence',label:'الشواهد',t:'evidence'}];
-function canAch(t){if(addLocked())return false;if(can('ach'))return true;const me=String(myName()||'').trim();return !!me&&String(t.name||'').trim()===me}
+function myPhone(){const u=myUser&&myUser(),st=ME_STAFF&&D.staff[ME_STAFF];return phone05((u&&u.phone)||'')||phone05((st&&st.phone)||'')}
+function isMyAch(t){if(!t||!ME)return false;const me=String(myName()||'').trim();if(me&&sameName(t.name,me))return true;const ph=myPhone();return !!ph&&phone05(t.phone||'')===ph}
+const myAchRow=()=>vals('tachieve').find(isMyAch);
+function canAch(t){if(addLocked())return false;if(can('ach'))return true;return isMyAch(t)}
 function vAchieve(){
+  const mineR=ME&&!can('ach')?myAchRow():null;if(mineR&&!UI.achAuto){UI.achAuto=1;UI.achOpen=mineR.id}
+  const selfAdd=ME&&ME!=='principal'&&!can('ach')&&!mineR&&!addLocked()&&myName()?'<button class="btn" data-act="achMine">+ أضف بطاقة إنجازاتي</button>':'';
   const ed=can('ach'),ts=vals('tachieve').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   const q=normAr(UI.achQ||''),list=q?ts.filter(t=>normAr(t.name+' '+(t.spec||'')).includes(q)):ts;
   const tot=ts.reduce((a,t)=>a+(t.items||[]).length,0),byC=ACH_CATS.map(([k,l,ic])=>[l,ic,ts.reduce((a,t)=>a+(t.items||[]).filter(i=>i.cat===k).length,0)]);
-  return head('إنجازات المعلمين',ed?'<button class="btn sm line" data-act="achBulk">+ عدة معلمين</button><button class="btn" data-act="achTAdd">+ معلم</button>':'')+roNote('ach')+
+  return head('إنجازات المعلمين',ed?'<button class="btn sm line" data-act="achBulk">+ عدة معلمين</button><button class="btn" data-act="achTAdd">+ معلم</button>':selfAdd)+roNote('ach')+
   `<div class="kpis"><div class="kpi"><small>المعلمون</small><b>${ts.length}</b></div><div class="kpi g"><small>إجمالي الإنجازات</small><b>${tot}</b></div>${byC.map(([l,ic,n])=>`<div class="kpi"><small>${ic} ${l}</small><b>${n}</b></div>`).join('')}</div><div class="kpis">${ACH_SCOPES.map(([k,l,col])=>{const n=ts.reduce((a,t)=>a+(t.items||[]).filter(i=>i.scope===l).length,0);return `<div class="kpi" style="border-top:4px solid ${col}"><small>على مستوى ${l}</small><b style="color:${col}">${n}</b></div>`}).join('')}</div>
   <p class="small muted" style="margin:-4px 0 8px">اضغط زر 🏅 أمام المعلم لعرض إنجازاته: الدورات التدريبية، والمسابقات، والمبادرات، وأخرى.</p><div class="flt"><input class="inp" data-chg="achQ" value="${esc(UI.achQ||'')}" placeholder="ابحث باسم المعلم أو التخصص…" style="flex:1"><select data-chg="achS"><option value="">كل المستويات</option>${ACH_SCOPES.map(x=>`<option ${UI.achS===x[1]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
   (list.length?`<div class="tw"><table class="achT"><thead><tr><th>#</th><th>المعلم / التخصص</th><th>رقم الجوال</th><th>إنجازات المعلم</th></tr></thead><tbody>${list.map((t,i)=>{const open=UI.achOpen===t.id,n=(t.items||[]).filter(i=>!UI.achS||i.scope===UI.achS).length;
@@ -1086,6 +1091,10 @@ function chainMenu(T,dId,pth){
 
 /* ============ مطابقة التعاميم مع الخطط ============ */
 const normAr=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^ء-يa-zA-Z0-9\s]/g,' ');
+/* مطابقة الأسماء بمرونة: تتجاهل المسافات والهمزات والألقاب (أ./د./الأستاذ/الدكتور) */
+const NAME_TITLES=/^(الاستاذه?|استاذه?|الدكتور|الدكتوره|دكتور|د|ا|م|المعلم|المعلمه)\s+/;
+function nameKey(n){let t=normAr(n).replace(/\s+/g,' ').trim();for(let k=0;k<2;k++)t=t.replace(NAME_TITLES,'');return t.replace(/\s+/g,'')}
+function sameName(a,b){const x=nameKey(a);return !!x&&x===nameKey(b)}
 const AR_STOP=new Set(['في','من','علي','الي','عن','مع','او','ام','ثم','بشان','حول','بخصوص','برنامج','برامج','تعميم','تعاميم','عام','لعام','للعام','عامه','تنفيذ','اقامه','تفعيل','بدء','حيال','مدارس','مدرسه','وزاره','اداره','تعليم','هذا','هذه','ذلك','التي','الذي','جميع','كافه','لجميع','خلال','بعد','قبل','ضمن','فصل','دراسي','دراسيه','1446','1447','1448','1449','1450','2025','2026','2027','هـ','ه'].map(normAr));
 function arToks(s){return [...new Set(normAr(s).split(/\s+/).map(w=>w.replace(/^و(?=ال|لل)/,'').replace(/^لل(.+)$/,(m,r)=>r.length>=3?r:'ل'+r).replace(/^(بال|كال|فال|ال)/,'').replace(/^و(?=.{4,})/,'')).filter(w=>w.length>=2&&!AR_STOP.has(w)&&!/^\d+$/.test(w)))]}
 const tokEq=(a,b)=>a===b||(Math.min(a.length,b.length)>=3&&(a.startsWith(b)||b.startsWith(a)));
@@ -1169,6 +1178,7 @@ const ACT={
   uSecs:el=>{const u=window.ENJAZ_AUTH.listUsers().find(x=>x.id===el.dataset.id),rr=ROLE_ROUTES[u.role],hide=u.hide||[];UI.secU=u.id;
     openModal('الأقسام الظاهرة لـ '+(u.name||''),`<p class="small muted">ألغِ تحديد القسم لإخفائه عن هذا المستخدم.${rr?' الأقسام غير المتاحة لدوره لا تظهر هنا.':''}</p><div class="list">${SECTIONS.filter(([k])=>!rr||rr.includes(k)).map(([k,l])=>`<label class="item row" style="cursor:pointer;gap:8px"><input type="checkbox" data-sec="${k}" ${hide.includes(k)?'':'checked'}><b style="flex:1">${esc(l)}</b></label>`).join('')}</div>`,'<button class="btn" data-act="uSecsSave">حفظ</button>')},
   uSecsSave:async()=>{const hide=[...document.querySelectorAll('[data-sec]')].filter(x=>!x.checked).map(x=>x.dataset.sec);try{await window.ENJAZ_AUTH.updateUser(UI.secU,{hide});closeModal();toast('تم الحفظ');render()}catch(e){toast(window.ENJAZ_AUTH.errMsg(e))}},
+  achMine:()=>{if(myAchRow()){UI.achOpen=myAchRow().id;render();return}const id=uid(),st=ME_STAFF&&D.staff[ME_STAFF];put('tachieve',id,{id,name:myName(),spec:(st&&st.title)||'',phone:myPhone(),items:[]});UI.achOpen=id;toast('أُضيفت بطاقتك، أضف إنجازاتك الآن');render()},
   uBulk:()=>bulkModal(),
   bulkAll:()=>document.querySelectorAll('[data-bulk]').forEach(x=>x.checked=true),
   bulkNone:()=>document.querySelectorAll('[data-bulk]').forEach(x=>x.checked=false),
