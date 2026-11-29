@@ -63,6 +63,8 @@ avoid tables/code blocks in replies to him.
   Club supervisor (name match, `isClubSup`) adds/edits his club's `club_progs`.
   `ROLE_ROUTES` limits visible sections: staff (home, mine, tasks, upcoming, circ, achieve, ended,
   byowner); supervisor (home, mine, tasks, sup, clubs, upcoming, circ, ended, byowner).
+  Per-user hidden sections: `users/{uid}.hide` (principal edits via «👁 الأقسام», `SECTIONS`); seed
+  mahmoud-hide hid clubs+circ for supervisor(s) named محمود.
 - One-time data seeds: `SEEDS` run by `runSeeds()` when the principal loads; ids kept in
   `settings.main.seeds` (e.g. gifted-club = نادي الموهوبين / محمد علي إسماعيل).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
