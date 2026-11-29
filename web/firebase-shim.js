@@ -8,7 +8,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
-  collection, doc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot, query, orderBy, limit, getDocs
+  collection, doc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot, query, orderBy, limit, getDocs, where
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { FIREBASE_CONFIG, STORAGE_ENABLED, INLINE_MAX_BYTES } from './config.js';
 
@@ -71,6 +71,7 @@ function queryApi(c, cons) {
   return {
     orderBy: (f, d) => queryApi(c, cons.concat(orderBy(f, d || 'asc'))),
     limit: n => queryApi(c, cons.concat(limit(n))),
+    where: (f, op, v) => queryApi(c, cons.concat(where(f, op, v))),
     get: async () => wrapQ(await getDocs(query(collection(fs, c), ...cons))),
     onSnapshot: (next, err) => onSnapshot(query(collection(fs, c), ...cons), { includeMetadataChanges: true }, s => next(wrapQ(s)), e => err && err(errCode(e)))
   };

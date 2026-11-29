@@ -9,7 +9,7 @@ service cloud.firestore {
     function profile() { return get(userDoc()).data; }
     function active() { return signedIn() && exists(userDoc()) && profile().active != false; }
     function principal() { return active() && profile().role == 'principal'; }
-    function openColl(coll) { return !(coll in ['users', 'meta', 'settings', 'oplog', 'logins']); }
+    function openColl(coll) { return !(coll in ['users', 'meta', 'settings', 'oplog', 'logins', 'inquiries']); }
     function settingsPath() { return /databases/$(database)/documents/settings/main; }
     // إغلاق الإضافة: للجميع (settings/main.lockAll) أو لمستخدم بعينه (users/{uid}.canAdd == false).
     function mayWrite() {
@@ -42,6 +42,15 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow write: if principal();
+    }
+
+    // المساءلات: يصدرها المدير، ويقرأ المعلم مساءلاته فقط ويكتب رده فقط.
+    match /inquiries/{id} {
+      allow read: if principal() || (active() && resource.data.tuid == request.auth.uid);
+      allow create, delete: if principal();
+      allow update: if principal() || (active() && resource.data.tuid == request.auth.uid
+        && resource.data.decision == ''
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyAt']));
     }
 
     // سجل العمليات: يُضاف إليه فقط، ولا يُعدَّل ولا يُحذف، ويقرؤه المدير.
