@@ -69,6 +69,9 @@ avoid tables/code blocks in replies to him.
   Multiple roles: `users/{uid}.roles` (extra roles, «🎭 الأدوار»); `myRoles()` unions perms (`can`), OWN_MODS
   (`ownRole`) and ROLE_ROUTES (`roleAllows(array)`). Seed mali-roles: محمد علي إسماعيل = staff+supervisor; mali-stem adds him
   (كيمياء) to the STEM roster and to current/upcoming STEM `club_tprogs`.
+  Per-user module perms: `users/{uid}.mods` (same modal) via `permHas`; a granted module also shows
+  its route (`ROUTE_MOD`); `PERM_ONLY` routes (dis) show only to holders of the perm. Seed dis-access:
+  dis = principal + counselor role + أحمد عبد العاطي + وكيل شؤون الطلاب (by staff title).
   Per-user sections: `users/{uid}.hide` / `.show` (extra beyond role) via «👁 الأقسام» (`SECTIONS`);
   clubs auto-visible to club supervisors/roster teachers (`inAnyClub`). Seed
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.
