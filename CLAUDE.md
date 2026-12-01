@@ -34,7 +34,9 @@ avoid tables/code blocks in replies to him.
 - Collections (`COLLS`): settings, staff, op_meta, op_domains, pip_domains,
   sup_supervisors, sup_visits, sup_lessons, sup_plc, sup_work, sup_meet, sup_exams, dis_classes, dis_days,
   dis_calls, circulars, awareness, safety, safety_team, sf_checks, sf_drills, sf_maint,
-  clubs, club_progs, club_tprogs, tachieve, inquiries (المساءلة: principal issues; teacher reads own via
+  clubs, club_progs, club_tprogs, tachieve, hl_progs, hl_visits, hl_canteen, hl_cases, hl_noor (الموجه
+  الصحي, route `health`, mod `health`; hl_cases confidential: rules + boot skip for roles other than
+  principal/health/counselor), inquiries (المساءلة: principal issues; teacher reads own via
   `where(tuid==uid)` and writes only reply/replyAt — see rules). Plus `files` (small inline uploads, read on
   demand) and `oplog` (audit log, one doc per operation, loaded on demand).
 - Plans are trees stored as ONE doc per domain: `TREES.op` (domain → goals → ops →
