@@ -87,7 +87,9 @@ avoid tables/code blocks in replies to him.
   `settings.main.seeds` (e.g. gifted-club = نادي الموهوبين / محمد علي إسماعيل).
 - Discipline lateness categories: `dis_days.classes[cid]` l1 (1–15 د) l2 (16–30) l3 (31–45) l4 (>45);
   `late` = their sum (old days keep plain `late` = «غير مصنّف»). `lateCats`/`lateCatsCard` (analysis tab)
-  compare per-day averages with the previous week/month.
+  compare per-day averages with the previous week/month. Auto categorisation: late names modal rows
+  {name, arrival time} → `lateNames` + `lateT`; minutes vs `lateStartOf(dt)` (day.lateStart, inherited
+  from the latest earlier day, default 07:00) → `lateCatOf` fills l1..l4 (inputs then disabled).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
