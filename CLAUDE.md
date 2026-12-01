@@ -69,7 +69,8 @@ avoid tables/code blocks in replies to him.
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.
 - Name unification: `unifyName(target,phone)` (prefs card «توحيد اسم شخص»): names sharing the
   person's phone are variants; every matching string in all docs + users is replaced, duplicate
-  tachieve cards merged. Names compare via `nameKey`/`sameName` (spaces, hamza, titles ignored).
+  tachieve cards and staff records merged; short/long forms (`isShortOf`, ≥2 leading words) count as
+  variants unless another person shares them. Seeds: unify-abdullah-alaa, unify-zarif (ظريف أحمد 0557405184). Names compare via `nameKey`/`sameName` (spaces, hamza, titles ignored).
 - WhatsApp number: `users/{uid}.wa` (edit user) — `replacePhone` swaps old numbers in all phone
   fields (not club students) and `AUTH.addLogin` adds `logins/{intl digits}` so the person can
   log in with it; `contactOf(u)` (wa || login) is used in credential messages. Bulk accepts intl

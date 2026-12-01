@@ -1019,15 +1019,20 @@ async function unifyName(target,phone){const {phones,keys}=nameVariants(target,p
   const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){if(v!==target&&match(v)){names.add(v);o[i]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true})}
     else for(const k in o){const v=o[k];if(typeof v==='string'){if(v!==target&&v.length<60&&match(v)){names.add(v);o[k]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true}return ch};
   // الأسماء المختصرة: تُعتبر صيغة للشخص إن لم يشترك فيها شخص آخر مسجَّل برقم مختلف
-  const others=personRecs().filter(r=>{const k=phoneKey(r.phone||'');return !keys.has(nameKey(r.name))&&!(k&&phones.includes(k))});
+  const others=personRecs().filter(r=>{const k=phoneKey(r.phone||'');if(keys.has(nameKey(r.name))||(k&&phones.includes(k)))return false;if(!k&&(isShortOf(r.name,target)||isShortOf(target,r.name)))return false;return true});
   const shortOk=v=>{if(!isShortOf(v,target))return false;return !others.some(r=>isShortOf(v,r.name)||sameName(v,r.name))};
-  const match=v=>keys.has(nameKey(v))||shortOk(v);
+  const longOk=v=>isShortOf(target,v)&&!others.some(r=>sameName(r.name,v)||isShortOf(v,r.name));
+  const match=v=>keys.has(nameKey(v))||shortOk(v)||longOk(v);
   const W=[];COLLS.filter(c=>c!=='settings').forEach(c=>Object.keys(D[c]||{}).forEach(id=>{const o=clone(D[c][id]);if(walk(o))W.push([c,id,o])}));
   // دمج بطاقات الإنجازات المكررة لنفس الشخص قبل الحفظ
   const tw=new Map(W.filter(w=>w[0]==='tachieve').map(w=>[w[1],w[2]])),cur=vals('tachieve').map(t=>tw.get(t.id)||t).filter(t=>t.name===target),drop=new Set();let merged=0;
   if(cur.length>1){const keep=clone(cur[0]);cur.slice(1).forEach(t=>{keep.items=(keep.items||[]).concat(t.items||[]);keep.phone=keep.phone||t.phone;keep.spec=keep.spec||t.spec;drop.add(t.id)});merged=cur.length;
     const w=W.find(w=>w[0]==='tachieve'&&w[1]===cur[0].id);if(w)w[2]=keep;else W.push(['tachieve',cur[0].id,keep])}
-  W.forEach(([c,id,o])=>{if(c==='tachieve'&&drop.has(id))return;put(c,id,o);docs++});drop.forEach(id=>del('tachieve',id));
+  // دمج سجلات الدليل المكررة (يُبقى السجل المرتبط بحساب أو الذي فيه رقم)
+  const sw=new Map(W.filter(w=>w[0]==='staff').map(w=>[w[1],w[2]])),scur=vals('staff').map(t=>sw.get(t.id)||t).filter(t=>t.name===target),sdrop=new Set();
+  if(scur.length>1){const us=window.ENJAZ_AUTH?window.ENJAZ_AUTH.listUsers():[],linked=x=>us.some(u=>u.staffId===x.id);scur.sort((a,b)=>(linked(b)-linked(a))||(!!phoneKey(b.phone||'')-!!phoneKey(a.phone||'')));
+    const keep=scur[0];scur.slice(1).forEach(x=>{if(!linked(x))sdrop.add(x.id)});if(!phoneKey(keep.phone||'')){const ph=scur.map(x=>x.phone).find(p=>phoneKey(p||''));if(ph){const w=W.find(w=>w[0]==='staff'&&w[1]===keep.id);const o=Object.assign(clone(keep),{phone:ph});if(w)w[2]=o;else W.push(['staff',keep.id,o])}}}
+  W.forEach(([c,id,o])=>{if((c==='tachieve'&&drop.has(id))||(c==='staff'&&sdrop.has(id)))return;put(c,id,o);docs++});drop.forEach(id=>del('tachieve',id));sdrop.forEach(id=>del('staff',id));
   const st=clone(S());if(st.people&&walk(st.people)){put('settings','main',st);docs++}
   const A=window.ENJAZ_AUTH;if(A)for(const u of (A.listUsers()||[]))if(u.name!==target&&match(u.name)){names.add(u.name);await A.updateUser(u.id,{name:target});changed++}
   logOp('edit','staff','unify',{name:'توحيد الاسم: '+target+' ← '+[...names].join('، ')});return {phones,changed,docs,names:[...names],merged}}
@@ -1410,6 +1415,11 @@ async function setUserWa(u,wa){const A=window.ENJAZ_AUTH,st=u.staffId&&D.staff[u
   await A.updateUser(u.id,{wa});const n=replacePhone(old,wa,u.name);try{await A.addLogin(u.id,wa)}catch(e){}logOp('edit','users',u.id,{name:'رقم واتساب '+u.name+': '+wa});return n}
 SEEDS.push({id:'mgamal-wa',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;const u=(A.listUsers()||[]).find(x=>sameName(x.name,'محمد جمال'));if(!u)return false;
   if(phoneKey(u.wa||'')!=='201020268843')setUserWa(u,'+201020268843').catch(()=>{})}});
+SEEDS.push({id:'unify-zarif',run:()=>{if(!window.ENJAZ_AUTH)return false;const t='ظريف أحمد',ph='0557405184';
+  if(!vals('staff').concat(vals('tachieve')).some(x=>sameName(x.name,t)||isShortOf(t,x.name))&&!(window.ENJAZ_AUTH.listUsers()||[]).some(u=>sameName(u.name,t)||isShortOf(t,u.name)))return false;
+  unifyName(t,ph).then(r=>{const st=vals('staff').find(x=>sameName(x.name,t));if(st&&!phoneKey(st.phone||''))put('staff',st.id,Object.assign(clone(st),{phone:ph}));
+    const ta=vals('tachieve').find(x=>sameName(x.name,t));if(ta&&!phoneKey(ta.phone||''))put('tachieve',ta.id,Object.assign(clone(ta),{phone:ph}));
+    setTimeout(()=>openModal('توحيد الاسم',`<p>${unifyReport(t,r)}</p>`,''),700)})}});
 function runSeeds(){if(ME!=='principal'||!D.settings||!D.settings.main)return;const done=S().seeds||[],todo=SEEDS.filter(x=>!done.includes(x.id));if(!todo.length)return;
   const ok=todo.filter(x=>{try{return x.run()!==false}catch(e){console.warn('seed',x.id,e);return false}});if(!ok.length)return;const st=clone(S());st.seeds=done.concat(ok.map(x=>x.id));put('settings','main',st);render()}
 async function boot(){
