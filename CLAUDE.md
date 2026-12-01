@@ -66,6 +66,8 @@ avoid tables/code blocks in replies to him.
   Club supervisor (name match, `isClubSup`) adds/edits his club's `club_progs`.
   `ROLE_ROUTES` limits visible sections: staff (home, mine, tasks, upcoming, circ, achieve, ended,
   byowner); supervisor (home, mine, tasks, sup, clubs, upcoming, circ, ended, byowner).
+  Multiple roles: `users/{uid}.roles` (extra roles, «🎭 الأدوار»); `myRoles()` unions perms (`can`), OWN_MODS
+  (`ownRole`) and ROLE_ROUTES (`roleAllows(array)`). Seed mali-roles: محمد علي إسماعيل = staff+supervisor.
   Per-user sections: `users/{uid}.hide` / `.show` (extra beyond role) via «👁 الأقسام» (`SECTIONS`);
   clubs auto-visible to club supervisors/roster teachers (`inAnyClub`). Seed
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.

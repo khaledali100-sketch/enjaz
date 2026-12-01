@@ -55,8 +55,8 @@ service cloud.firestore {
 
     // الحالات الصحية للطلاب (سرية): المدير والموجه الصحي والموجه الطلابي فقط.
     match /hl_cases/{id} {
-      allow read: if principal() || (active() && profile().role in ['health', 'counselor']);
-      allow write: if principal() || (mayWrite() && profile().role in ['health', 'counselor']);
+      allow read: if principal() || (active() && (profile().role in ['health', 'counselor'] || profile().get('roles', []).hasAny(['health', 'counselor'])));
+      allow write: if principal() || (mayWrite() && (profile().role in ['health', 'counselor'] || profile().get('roles', []).hasAny(['health', 'counselor'])));
     }
 
     // سجل العمليات: يُضاف إليه فقط، ولا يُعدَّل ولا يُحذف، ويقرؤه المدير.
