@@ -1016,8 +1016,12 @@ function replacePhone(oldKeys,nv,name){let n=0;const walk=o=>{let ch=false;for(c
   if(name){const sk=vals('staff').find(x=>sameName(x.name,name));if(sk&&phoneKey(sk.phone)!==phoneKey(nv)){put('staff',sk.id,Object.assign(clone(sk),{phone:nv}));n++}}return n}
 async function unifyName(target,phone){const {phones,keys}=nameVariants(target,phone);if(!phones.length)return {phones,changed:0,docs:0,names:[]};
   const names=new Set();let changed=0,docs=0;
-  const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){if(v!==target&&keys.has(nameKey(v))){names.add(v);o[i]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true})}
-    else for(const k in o){const v=o[k];if(typeof v==='string'){if(v!==target&&v.length<60&&keys.has(nameKey(v))){names.add(v);o[k]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true}return ch};
+  const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){if(v!==target&&match(v)){names.add(v);o[i]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true})}
+    else for(const k in o){const v=o[k];if(typeof v==='string'){if(v!==target&&v.length<60&&match(v)){names.add(v);o[k]=target;changed++;ch=true}}else if(v&&typeof v==='object'&&walk(v))ch=true}return ch};
+  // الأسماء المختصرة: تُعتبر صيغة للشخص إن لم يشترك فيها شخص آخر مسجَّل برقم مختلف
+  const others=personRecs().filter(r=>{const k=phoneKey(r.phone||'');return !keys.has(nameKey(r.name))&&!(k&&phones.includes(k))});
+  const shortOk=v=>{if(!isShortOf(v,target))return false;return !others.some(r=>isShortOf(v,r.name)||sameName(v,r.name))};
+  const match=v=>keys.has(nameKey(v))||shortOk(v);
   const W=[];COLLS.filter(c=>c!=='settings').forEach(c=>Object.keys(D[c]||{}).forEach(id=>{const o=clone(D[c][id]);if(walk(o))W.push([c,id,o])}));
   // دمج بطاقات الإنجازات المكررة لنفس الشخص قبل الحفظ
   const tw=new Map(W.filter(w=>w[0]==='tachieve').map(w=>[w[1],w[2]])),cur=vals('tachieve').map(t=>tw.get(t.id)||t).filter(t=>t.name===target),drop=new Set();let merged=0;
@@ -1025,9 +1029,9 @@ async function unifyName(target,phone){const {phones,keys}=nameVariants(target,p
     const w=W.find(w=>w[0]==='tachieve'&&w[1]===cur[0].id);if(w)w[2]=keep;else W.push(['tachieve',cur[0].id,keep])}
   W.forEach(([c,id,o])=>{if(c==='tachieve'&&drop.has(id))return;put(c,id,o);docs++});drop.forEach(id=>del('tachieve',id));
   const st=clone(S());if(st.people&&walk(st.people)){put('settings','main',st);docs++}
-  const A=window.ENJAZ_AUTH;if(A)for(const u of (A.listUsers()||[]))if(u.name!==target&&keys.has(nameKey(u.name))){names.add(u.name);await A.updateUser(u.id,{name:target});changed++}
+  const A=window.ENJAZ_AUTH;if(A)for(const u of (A.listUsers()||[]))if(u.name!==target&&match(u.name)){names.add(u.name);await A.updateUser(u.id,{name:target});changed++}
   logOp('edit','staff','unify',{name:'توحيد الاسم: '+target+' ← '+[...names].join('، ')});return {phones,changed,docs,names:[...names],merged}}
-function unifyReport(target,r){return r.phones.length?(r.changed?`وُحّد اسم «${esc(target)}» (الجوال ${esc(r.phones.join('، '))}) في ${r.changed} موضعاً. الصيغ التي استُبدلت: ${esc(r.names.join('، '))}.${r.merged?` ودُمجت ${r.merged} بطاقات إنجازات في بطاقة واحدة.`:''}`:`الاسم «${esc(target)}» موحّد أصلاً في كل المنصة (الجوال ${esc(r.phones.join('، '))}).`):`لم أجد رقم جوال مسجلاً لـ «${esc(target)}»، فلم يُغيَّر شيء. اكتب رقم جواله في خانة الجوال.`}
+function unifyReport(target,r0){const r=Object.assign({},r0,{phones:(r0.phones||[]).map(p=>p.startsWith('966')?'0'+p.slice(3):'+'+p)});return r.phones.length?(r.changed?`وُحّد اسم «${esc(target)}» (الجوال ${esc(r.phones.join('، '))}) في ${r.changed} موضعاً. الصيغ التي استُبدلت: ${esc(r.names.join('، '))}.${r.merged?` ودُمجت ${r.merged} بطاقات إنجازات في بطاقة واحدة.`:''}`:`الاسم «${esc(target)}» موحّد أصلاً في كل المنصة (الجوال ${esc(r.phones.join('، '))}).`):`لم أجد رقم جوال مسجلاً لـ «${esc(target)}»، فلم يُغيَّر شيء. اكتب رقم جواله في خانة الجوال.`}
 function lockCard(){const s=S(),lk=!!s.lockAll,us=window.ENJAZ_AUTH?(window.ENJAZ_AUTH.listUsers()||[]).filter(u=>u.role!=='principal'&&u.canAdd===false).length:0;
   return `<div class="card" style="border-inline-start:4px solid ${lk?'var(--no,#c0392b)':'var(--ok,#1d8a55)'}"><div class="row"><h3 style="flex:1">${lk?'🔒 الإضافة مغلقة':'🔓 الإضافة مفتوحة'}</h3><button class="btn sm ${lk?'':'line'}" data-act="lockAll">${lk?'فتح الإضافة للجميع':'إغلاق الإضافة للجميع'}</button></div><p class="small muted">${lk?'لا يستطيع أي مستخدم غير المدير إضافة أو تعديل أي بيانات الآن، ويمكنهم العرض فقط.':'يضيف كل مستخدم ما يخصه حسب صلاحياته.'+(us?` (ممنوع من الإضافة فردياً: ${us})`:'')+' ويمكنك أيضاً منع مستخدم بعينه من بطاقته في «حسابات المستخدمين».'}</p></div>`}
 const SYN_RE=/^p(\d{10,15})(?:\.\d+)?@/;
@@ -1171,6 +1175,9 @@ const normAr=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا')
 /* مطابقة الأسماء بمرونة: تتجاهل المسافات والهمزات والألقاب (أ./د./الأستاذ/الدكتور) */
 const NAME_TITLES=/^(الاستاذه?|استاذه?|الدكتور|الدكتوره|دكتور|د|ا|م|المعلم|المعلمه)\s+/;
 function nameKey(n){let t=normAr(n).replace(/\s+/g,' ').trim();for(let k=0;k<2;k++)t=t.replace(NAME_TITLES,'');return t.replace(/\s+/g,'')}
+function nameWords(n){let t=normAr(n).replace(/\s+/g,' ').trim();for(let k=0;k<2;k++)t=t.replace(NAME_TITLES,'');return t.replace(/(^|\s)عبد\s+/g,'$1عبد').replace(/(^|\s)ابو\s+/g,'$1ابو').split(' ').filter(Boolean)}
+/* اسم مختصر من الاسم الكامل (كلمتان فأكثر من بدايته)، مثل «ظريف أحمد» من «ظريف أحمد عبد الحق» */
+function isShortOf(short,full){const a=nameWords(short),b=nameWords(full);return a.length>=2&&a.length<b.length&&a.every((w,i)=>w===b[i])}
 function sameName(a,b){const x=nameKey(a);return !!x&&x===nameKey(b)}
 const AR_STOP=new Set(['في','من','علي','الي','عن','مع','او','ام','ثم','بشان','حول','بخصوص','برنامج','برامج','تعميم','تعاميم','عام','لعام','للعام','عامه','تنفيذ','اقامه','تفعيل','بدء','حيال','مدارس','مدرسه','وزاره','اداره','تعليم','هذا','هذه','ذلك','التي','الذي','جميع','كافه','لجميع','خلال','بعد','قبل','ضمن','فصل','دراسي','دراسيه','1446','1447','1448','1449','1450','2025','2026','2027','هـ','ه'].map(normAr));
 function arToks(s){return [...new Set(normAr(s).split(/\s+/).map(w=>w.replace(/^و(?=ال|لل)/,'').replace(/^لل(.+)$/,(m,r)=>r.length>=3?r:'ل'+r).replace(/^(بال|كال|فال|ال)/,'').replace(/^و(?=.{4,})/,'')).filter(w=>w.length>=2&&!AR_STOP.has(w)&&!/^\d+$/.test(w)))]}
