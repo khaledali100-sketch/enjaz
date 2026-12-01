@@ -85,6 +85,9 @@ avoid tables/code blocks in replies to him.
   numbers (synthetic email `p<intl digits>@…`). `normPhone` handles Egyptian 01… → 20…; `phoneKey` = intl digits.
 - One-time data seeds: `SEEDS` run by `runSeeds()` when the principal loads; ids kept in
   `settings.main.seeds` (e.g. gifted-club = نادي الموهوبين / محمد علي إسماعيل).
+- Discipline lateness categories: `dis_days.classes[cid]` l1 (1–15 د) l2 (16–30) l3 (31–45) l4 (>45);
+  `late` = their sum (old days keep plain `late` = «غير مصنّف»). `lateCats`/`lateCatsCard` (analysis tab)
+  compare per-day averages with the previous week/month.
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
