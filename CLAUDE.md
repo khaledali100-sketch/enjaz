@@ -91,6 +91,10 @@ avoid tables/code blocks in replies to him.
   compare per-day averages with the previous week/month. Auto categorisation: late names modal rows
   {name, arrival time} → `lateNames` + `lateT`; minutes vs `lateStartOf(dt)` (day.lateStart, inherited
   from the latest earlier day, default 07:00) → `lateCatOf` fills l1..l4 (inputs then disabled).
+- Discipline roster: `dis_students` {name,cid,phone} imported per class from xlsx (`stuImportModal` maps
+  file groups → classes) or edited per class; `rosterModal` = tap absent/late + minutes chips → day
+  `lateM` (minutes; `lateMinsOf` prefers lateM over lateT). Tab «سجل الطلاب» (`disStudents`/`stuStats`):
+  per-student absence days, late count, minutes, categories.
 - Parent WhatsApp messages (route `msgs`, perm `msgs` per-user only, PERM_ONLY): `parents` {name,phone,
   grp,list} imported from xlsx in-browser (`readXlsx`, DecompressionStream) or csv; `pmsgs` log; send one
   or «إرسال للجميع» queue (wa.me can't auto-send). Rules restrict both collections to principal + mods msgs.
