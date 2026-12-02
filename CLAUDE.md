@@ -95,7 +95,7 @@ avoid tables/code blocks in replies to him.
   grp,list} imported from xlsx in-browser (`readXlsx`, DecompressionStream) or csv; `pmsgs` log; send one
   or «إرسال للجميع» queue (wa.me can't auto-send). Rules restrict both collections to principal + mods msgs.
 - Day closing (route `close`, coll `day_close` doc per date {items:{key:{done,by,at,note}}}): 8 fixed
-  `CLOSE_ITEMS`, Sun–Thu only (`isSchoolDay`). Groups st = وكيل شؤون الطلاب, sf = منسق الأمن والسلامة
+  `CLOSE_ITEMS`, Sun–Thu only (`isSchoolDay`). Groups st = وكيل شؤون الطلاب + الموجه الطلابي (title or counselor role), sf = منسق الأمن والسلامة
   (matched by staff title / safety role, `amInGrp`); principal or per-user mod `close` can close all.
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.

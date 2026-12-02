@@ -795,12 +795,12 @@ function vUpcoming(){
 function endedCard(it,i){const e=it.es;return `<div class="item ${e.ok?'eg':'er'}" data-act="itemOwner" data-i="${i}"><div class="row"><span class="t" style="flex:1">${esc(it.name)}</span>${e.ok?'<span class="st ok">مكتمل ✔</span>':'<span class="st no">غير مكتمل</span>'}</div><div class="m"><span class="src">${esc(it.src)}</span><span>انتهى: ${greg(it.to||it.from)}</span><span>👤 ${esc(it.owner||'لم يحدد المسؤول')}</span><span>📎 ${(it.ev||[]).length}</span></div>${e.ok?'':`<div style="margin-top:4px">${e.reasons.map(x=>`<span class="why">${x}</span>`).join('')}${ME==='principal'&&it.owner?`<button class="btn sm line" style="margin-inline-start:6px" data-act="inqFrom" data-i="${i}">⚖ مساءلة</button>`:''}</div>`}</div>`}
 /* ======== إغلاق اليوم الدراسي (الأحد – الخميس) ======== */
 const CLOSE_ITEMS=[['mode','نمط التعليم','st'],['stAtt','حضور وغياب الطلاب','st'],['tAtt','حضور وغياب وتأخر المعلمين','st'],['dismiss','انصراف الطلاب نهاية اليوم الدراسي','st'],['uniform','الزي الرسمي','st'],['behav','المخالفات السلوكية','st'],['sfRep','بلاغات الأمن والسلامة','sf'],['maint','الصيانة والنظافة','sf']];
-const CLOSE_GRP={st:'وكيل شؤون الطلاب',sf:'منسق الأمن والسلامة'};
+const CLOSE_GRP={st:'وكيل شؤون الطلاب / الموجه الطلابي',sf:'منسق الأمن والسلامة'};
 const isSchoolDay=d=>{const w=parse(d).getDay();return w>=0&&w<=4};
 function closeState(d,k){return ((D.day_close[d]||{}).items||{})[k]||{}}
-function grpPeople(g){const re=g==='st'?/وكيل.*(طلاب|شوون الطلاب)/:/(امن|سلامه)/;const n=vals('staff').filter(x=>re.test(normAr(x.title||''))).map(x=>x.name);
-  if(g==='sf'&&window.ENJAZ_AUTH)(window.ENJAZ_AUTH.listUsers()||[]).filter(u=>u.role==='safety'||(u.roles||[]).includes('safety')).forEach(u=>n.push(u.name));return [...new Set(n.filter(Boolean))]}
-function amInGrp(g){if(g==='sf'&&hasRole('safety'))return true;const me=myName();return !!me&&grpPeople(g).some(n=>sameName(n,me))}
+function grpPeople(g){const re=g==='st'?/(وكيل.*(طلاب|شوون الطلاب)|موجه طلابي|الموجه الطلابي|مرشد طلابي)/:/(امن|سلامه)/;const n=vals('staff').filter(x=>re.test(normAr(x.title||''))).map(x=>x.name);
+  const gr=g==='sf'?'safety':'counselor';if(window.ENJAZ_AUTH)(window.ENJAZ_AUTH.listUsers()||[]).filter(u=>u.role===gr||(u.roles||[]).includes(gr)).forEach(u=>n.push(u.name));return [...new Set(n.filter(Boolean))]}
+function amInGrp(g){if(g==='sf'&&hasRole('safety'))return true;if(g==='st'&&hasRole('counselor'))return true;const me=myName();return !!me&&grpPeople(g).some(n=>sameName(n,me))}
 function canClose(g){if(!ME)return false;if(ME==='principal')return true;if(addLocked())return false;return myMods().includes('close')||amInGrp(g)}
 const canCloseAny=()=>ME==='principal'||myMods().includes('close')||amInGrp('st')||amInGrp('sf');
 function vClose(){const d=UI.cdate||todayISO(),school=isSchoolDay(d),done=CLOSE_ITEMS.filter(it=>closeState(d,it[0]).done).length,pct=Math.round(done/CLOSE_ITEMS.length*100);
