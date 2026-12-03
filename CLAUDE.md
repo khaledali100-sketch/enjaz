@@ -73,6 +73,7 @@ avoid tables/code blocks in replies to him.
   its route (`ROUTE_MOD`); `PERM_ONLY` routes (dis) show only to holders of the perm. Seed dis-access:
   dis = principal + counselor role + أحمد عبد العاطي + وكيل شؤون الطلاب (by staff title).
   Seeds afouad-circ / afouad-close: عبد الرحمن فؤاد gets mods circ (+canAdd) and close.
+  Seed alaa-aw: عبد الله علاء (منسق وحدة الوعي الفكري) gets mods aw.
   Per-user sections: `users/{uid}.hide` / `.show` (extra beyond role) via «👁 الأقسام» (`SECTIONS`);
   clubs auto-visible to club supervisors/roster teachers (`inAnyClub`). Seed
   mahmoud-hide hid clubs+circ for supervisor(s) named محمود.

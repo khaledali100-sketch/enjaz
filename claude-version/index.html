@@ -1728,6 +1728,9 @@ SEEDS.push({id:'duty-members',run:()=>{const marked=new Set();vals('duty_days').
 SEEDS.push({id:'ahmed-duty',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;const t='أحمد عبد العاطي',us=(A.listUsers()||[]).filter(u=>u.role!=='principal'&&(sameName(u.name,t)||isShortOf(t,u.name)));if(!us.length)return false;
   us.forEach(u=>{const mods=[...new Set((u.mods||[]).concat(['duty','duty_asm','dis']))],hide=(u.hide||[]).filter(h=>h!=='duty'&&h!=='dis');A.updateUser(u.id,{mods,hide,canAdd:true}).catch(()=>{})});
   setTimeout(()=>openModal('الإشراف اليومي',`<p>صار ${esc(us[0].name)} يرى «الإشراف اليومي» كاملاً (أول اليوم، الطابور، الفسحة، المصلى، الوضوء، نهاية اليوم) ويرصد فيه، إضافة إلى «الانضباط المدرسي».</p>`,''),1700)}});
+SEEDS.push({id:'alaa-aw',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;const t='عبد الله علاء',us=(A.listUsers()||[]).filter(u=>u.role!=='principal'&&(sameName(u.name,t)||isShortOf(t,u.name)));if(!us.length)return false;
+  us.forEach(u=>{const mods=[...new Set((u.mods||[]).concat(['aw']))],hide=(u.hide||[]).filter(h=>h!=='aware');A.updateUser(u.id,{mods,hide,canAdd:true}).catch(()=>{})});
+  setTimeout(()=>openModal('وحدة الوعي الفكري',`<p>صار ${esc(us[0].name)} يضيف برامج «وحدة الوعي الفكري» ويعدّلها ويرفع شواهدها.</p>`,''),1900)}});
 function runSeeds(){if(ME!=='principal'||!D.settings||!D.settings.main)return;const done=S().seeds||[],todo=SEEDS.filter(x=>!done.includes(x.id));if(!todo.length)return;
   const ok=todo.filter(x=>{try{return x.run()!==false}catch(e){console.warn('seed',x.id,e);return false}});if(!ok.length)return;const st=clone(S());st.seeds=done.concat(ok.map(x=>x.id));put('settings','main',st);render()}
 async function boot(){
