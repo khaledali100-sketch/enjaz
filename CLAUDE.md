@@ -102,7 +102,8 @@ avoid tables/code blocks in replies to him.
   `CLOSE_ITEMS`, Sun–Thu only (`isSchoolDay`). Groups st = وكيل شؤون الطلاب + الموجه الطلابي (title or counselor role), sf = منسق الأمن والسلامة
   (matched by staff title / safety role, `amInGrp`); principal or per-user mod `close` can close all.
 - Daily supervision «الإشراف اليومي» (route `duty`, perm `duty` per-user; teachers see «مهامي»): `duty_plan/main`
-  {recess:{name:[weekday 0-4]}, wudu:{weekday:{names[6th,7th],time}}}; `duty_days/{date}` {asm,rec,pray,wudu:
+  {recess|morn|endday:{name:[weekday 0-4]} (`DUTY_GRID`), wudu:{weekday:{names[6th,7th],time}}}; `duty_days/{date}`
+  {morn,asm,rec,pray,wudu,end:
   {name:"p"|"a"}}. Wudu reminders: .ics with weekly RRULE + VALARM (`wuduIcs`), in-app Notification timer
   while open (`scheduleWuduNotif`), WhatsApp button for the principal. Marks go to a draft (`UI.dDraft`) and
   «💾 حفظ» writes the section + `saved[sec]={by,at}` (then read-only except for the principal). Per-user
