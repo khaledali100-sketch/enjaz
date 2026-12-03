@@ -94,7 +94,9 @@ avoid tables/code blocks in replies to him.
 - Discipline roster: `dis_students` {name,cid,phone} imported per class from xlsx (`stuImportModal` maps
   file groups → classes) or edited per class; `rosterModal` = tap absent/late + minutes chips → day
   `lateM` (minutes; `lateMinsOf` prefers lateM over lateT). Tab «سجل الطلاب» (`disStudents`/`stuStats`):
-  per-student absence days, late count, minutes, categories.
+  per-student absence days, late count, minutes, categories (stats keyed by `nameKey`, class = current
+  roster `curCid`). Re-import moves existing students (by nameKey) to the new class; «تحديث كامل» deletes
+  students of the chosen classes missing from the file; manual «نقل طالب» in the class list modal.
 - Parent WhatsApp messages (route `msgs`, perm `msgs` per-user only, PERM_ONLY): `parents` {name,phone,
   grp,list} imported from xlsx in-browser (`readXlsx`, DecompressionStream) or csv; `pmsgs` log; send one
   or «إرسال للجميع» queue (wa.me can't auto-send). Rules restrict both collections to principal + mods msgs.
