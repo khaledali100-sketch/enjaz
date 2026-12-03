@@ -104,7 +104,10 @@ avoid tables/code blocks in replies to him.
 - Daily supervision duties (route `duty`, perm `duty` per-user; teachers see «مهامي»): `duty_plan/main`
   {recess:{name:[weekday 0-4]}, wudu:{weekday:{names[6th,7th],time}}}; `duty_days/{date}` {asm,rec,pray,wudu:
   {name:"p"|"a"}}. Wudu reminders: .ics with weekly RRULE + VALARM (`wuduIcs`), in-app Notification timer
-  while open (`scheduleWuduNotif`), WhatsApp button for the principal.
+  while open (`scheduleWuduNotif`), WhatsApp button for the principal. Marks go to a draft (`UI.dDraft`) and
+  «💾 حفظ» writes the section + `saved[sec]={by,at}` (then read-only except for the principal). Per-user
+  mod `duty_asm` = assembly only (seed duty-asm: أحمد عبد العاطي + وكيل شؤون الطلاب). Principal gets
+  «⚖ مساءلة» next to saved absentees (`dutyInq` → `inqNew({prog,src,date})`).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
