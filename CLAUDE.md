@@ -112,7 +112,7 @@ avoid tables/code blocks in replies to him.
   mod `duty_asm` = assembly only (seed duty-asm: أحمد عبد العاطي + وكيل شؤون الطلاب). Principal gets
   «⚖ مساءلة» next to absentees (`dutyInq` → `inqNew({prog,src,date})`). `duty_plan.main.members` = teachers
   in asm/pray (empty = all staff); saving asm/pray with unmarked names removes them (principal/duty perm);
-  seed duty-members built it from existing marks.
+  seed duty-members built it from existing marks. Seed ahmed-duty: أحمد عبد العاطي gets mods duty+duty_asm+dis.
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
