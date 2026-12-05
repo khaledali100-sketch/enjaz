@@ -193,6 +193,26 @@ tr.rg td{background:#e9f6ee}tr.rr td{background:#fcebe8}
 .cvres b{font-size:19px;color:var(--pri)}
 .cvres small{color:var(--mu);font-size:13px}
 .inq-letter{background:#fff;color:#222;border:1px solid var(--line,#ddd);border-radius:10px;padding:14px;line-height:1.9}.inq-letter p{margin:6px 0}.inq-sec{border-top:1px dashed #bbb;margin-top:12px;padding-top:8px}.inq-sec textarea{width:100%;margin-top:6px}.inq-ans{min-height:40px;padding:4px 0}
+.tgrp{margin:18px 4px 8px;font-size:13px;font-weight:700;color:var(--mu);display:flex;align-items:center;gap:8px}
+.tgrp:after{content:"";flex:1;height:1px;background:var(--ln)}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin-top:0!important}
+@media(min-width:720px){.tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}}
+.tile[class*="c-"]{text-align:right;padding:14px 14px 16px;border-radius:18px;border:1px solid transparent;box-shadow:none;min-height:118px}
+.tile[class*="c-"] .ic{margin:0 0 10px;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.7)}
+.tile[class*="c-"] .ic svg{width:22px;height:22px}
+.tile[class*="c-"] b{font-size:15.5px;margin-bottom:4px}
+.tile[class*="c-"] small{display:block;font-size:12.5px;line-height:1.5;opacity:.85}
+.tile[class*="c-"] .badge{top:12px;left:12px}
+.tile.c-teal{background:#E1F5EE;border-color:#BFE8D9;color:#085041}.tile.c-teal .ic{color:#0F6E56}
+.tile.c-green{background:#EAF3DE;border-color:#D3E7B8;color:#27500A}.tile.c-green .ic{color:#3B6D11}
+.tile.c-amber{background:#FAEEDA;border-color:#F2D9AA;color:#633806}.tile.c-amber .ic{color:#BA7517}
+.tile.c-coral{background:#FAECE7;border-color:#F3CFC2;color:#712B13}.tile.c-coral .ic{color:#D85A30}
+.tile.c-red{background:#FCEBEB;border-color:#F4CACA;color:#791F1F}.tile.c-red .ic{color:#A32D2D}
+.tile.c-blue{background:#E6F1FB;border-color:#C6DDF4;color:#0C447C}.tile.c-blue .ic{color:#185FA5}
+.tile.c-purple{background:#EEEDFE;border-color:#D6D3F7;color:#3C3489}.tile.c-purple .ic{color:#534AB7}
+.tile.c-pink{background:#FBEAF0;border-color:#F3CCDA;color:#72243E}.tile.c-pink .ic{color:#D4537E}
+.tile.c-gray{background:#F4F2EC;border-color:#E2DFD5;color:#444441}.tile.c-gray .ic{color:#5F5E5A}
+.tile[class*="c-"]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.07)}
 </style>
 </head>
 <body>
@@ -383,6 +403,10 @@ function tabs(key,list){const cur=UI.tab[key]||list[0][0];return `<div class="ta
 const curTab=(key,def)=>UI.tab[key]||def;
 
 /* ============ الرئيسية ============ */
+/* واجهة الرئيسية: مجموعات بعناوين، ولكل أيقونة لون بحسب تخصصها */
+const HOME_GROUPS=[['المتابعة اليومية',['mine','tasks','duty','close','upcoming','ended','inq']],['الخطط والبرامج',['op','pip','aware','byowner']],['الإشراف والتعليم',['sup','clubs','achieve']],['الطلاب والانضباط',['dis','health','msgs']],['الإدارة والأنظمة',['circ','safety','conv','oplog','prefs']]];
+const TILE_C={mine:'teal',tasks:'green',duty:'teal',close:'teal',upcoming:'amber',ended:'coral',inq:'red',op:'blue',pip:'blue',aware:'blue',byowner:'purple',sup:'purple',clubs:'pink',achieve:'pink',dis:'coral',health:'red',msgs:'green',circ:'gray',safety:'amber',conv:'gray',oplog:'gray',prefs:'gray'};
+const TILE_SUB={mine:'برامجك المسندة إليك',tasks:'برامج اليوم وتنفيذها',duty:'الطابور والفسحة والوضوء',close:'بنود إغلاق اليوم',upcoming:'خلال الأسبوعين القادمين',ended:'المنفّذ والمتأخر',inq:'مساءلات القصور والردود',op:'المجالات والأهداف والبرامج',pip:'المعايير والمؤشرات والإجراءات',aware:'برامج الوحدة وشواهدها',byowner:'إنجاز كل مسؤول',sup:'الزيارات والدروس والاختبارات',clubs:'خطط الأندية وطلابها',achieve:'الإنجازات وشواهدها',dis:'الغياب والتأخر والمتابعة',health:'البرامج والحالات الصحية',msgs:'واتساب أولياء الأمور',circ:'التعاميم ومتابعتها',safety:'المبنى والإخلاء والأعطال',conv:'هجري ↔ ميلادي',oplog:'كل عملية ومن نفّذها',prefs:'الحسابات والصلاحيات'};
 function vHome(){
   const t=todayISO(),d=new Date();
   const items=allItems();const today=items.filter(x=>x.from<=t&&(x.to||x.from)>=t).length;
@@ -400,7 +424,9 @@ function vHome(){
   <div class="day">${fDay.format(d)}</div>
   <div class="dates" data-act="go" data-r="conv" title="تحويل التاريخ"><div><small>التاريخ الهجري</small><b>${fH.format(d)}</b></div><div><small>التاريخ الميلادي</small><b>${fG.format(d)}</b></div></div>
   <div class="clock" id="clock">${pad(h)}:${pad(d.getMinutes())}</div></section>
-  <div class="tiles">${!routeOk('dash')?'':`<a class="tile wide" href="#dash"><div class="ic">${icon('dash')}</div><div><b>لوحة المؤشرات</b><small>نظرة شاملة على الإنجاز والانضباط والمتابعة</small></div></a>`}${tiles.map(([k,l,b,bc])=>`<a class="tile" href="#${k}">${b?`<span class="badge ${bc||''}">${b}</span>`:''}<div class="ic">${icon(k)}</div><b>${l}</b></a>`).join('')}</div>
+  ${!routeOk('dash')?'':`<a class="tile wide" href="#dash"><div class="ic">${icon('dash')}</div><div><b>لوحة المؤشرات</b><small>نظرة شاملة على الإنجاز والانضباط والمتابعة</small></div></a>`}
+  ${HOME_GROUPS.map(([gt,keys])=>{const ts=tiles.filter(x=>keys.includes(x[0]));return ts.length?`<div class="tgrp">${gt}</div><div class="tiles">${ts.map(([k,l,b,bc])=>{const c=TILE_C[k]||'gray';return `<a class="tile c-${c}" href="#${k}">${b?`<span class="badge ${bc||''}">${b}</span>`:''}<div class="ic">${icon(k)}</div><b>${l}</b><small>${esc(TILE_SUB[k]||'')}</small></a>`}).join('')}</div>`:''}).join('')}
+  ${(()=>{const all=HOME_GROUPS.flatMap(g=>g[1]),rest=tiles.filter(x=>!all.includes(x[0]));return rest.length?`<div class="tiles">${rest.map(([k,l,b,bc])=>`<a class="tile c-gray" href="#${k}">${b?`<span class="badge ${bc||''}">${b}</span>`:''}<div class="ic">${icon(k)}</div><b>${l}</b></a>`).join('')}</div>`:''})()}
   ${!ME?`<p class="muted small" style="text-align:center;margin-top:18px">للإدخال والتحديث: <a href="#" data-act="login">سجّل الدخول</a> بأحد الأدوار الأربعة (المدير، الموجه الطلابي، رائد النشاط، الإداري).</p>`:''}`;
 }
 /* ============ تحويل التاريخ ============ */

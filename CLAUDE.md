@@ -116,6 +116,8 @@ avoid tables/code blocks in replies to him.
   «⚖ مساءلة» next to absentees (`dutyInq` → `inqNew({prog,src,date})`). `duty_plan.main.members` = teachers
   in asm/pray (empty = all staff); saving asm/pray with unmarked names removes them (principal/duty perm);
   seed duty-members built it from existing marks. Seed ahmed-duty: أحمد عبد العاطي gets mods duty+duty_asm+dis.
+- Home: tiles grouped by `HOME_GROUPS` with a colour per tile (`TILE_C` → `.tile.c-{teal,green,amber,coral,red,
+  blue,purple,pink,gray}`) and a one-line subtitle (`TILE_SUB`).
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
