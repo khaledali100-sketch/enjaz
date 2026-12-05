@@ -67,11 +67,11 @@ service cloud.firestore {
       allow read, write: if principal() || (active() && profile().get('mods', []).hasAny(['msgs']));
     }
 
-    // الزيارات الصفية: المدير والمشرفون ومن أُعطي صلاحية «الإشراف» فقط (لا تظهر للمعلمين).
+    // الزيارات الصفية: المدير والإداري والوكيل (sup_view) والمشرفون ومن أُعطي صلاحية «الإشراف» فقط (لا تظهر للمعلمين).
     function supAccess() {
-      return principal() || (active() && (profile().role == 'supervisor'
+      return principal() || (active() && (profile().role == 'supervisor' || profile().role == 'admin'
         || profile().get('roles', []).hasAny(['supervisor'])
-        || profile().get('mods', []).hasAny(['sup'])
+        || profile().get('mods', []).hasAny(['sup', 'sup_view'])
         || (exists(settingsPath()) && get(settingsPath()).data.get('perms', {}).get(profile().role, []).hasAny(['sup']))));
     }
     match /sup_visits/{id} {

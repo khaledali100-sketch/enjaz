@@ -367,7 +367,7 @@ function inAnyClub(){const me=myName();return !!me&&vals('clubs').some(c=>sameNa
 const ROUTE_MOD={duty:'duty',close:'close',msgs:'msgs',op:'op',pip:'pip',sup:'sup',dis:'dis',circ:'circ',aware:'aw',safety:'sf',health:'health',clubs:'clubs',achieve:'ach'};
 const PERM_ONLY=['dis','msgs'];
 const routeOk=r=>{if(r==='home'||ME==='principal')return true;if(r==='close')return !userHide().includes(r)&&canCloseAny();if(userHide().includes(r))return false;const m=ROUTE_MOD[r];if(PERM_ONLY.includes(r))return !!m&&permHas(m);
-  return roleAllows(myRoles(),r)||userShow().includes(r)||(r==='clubs'&&inAnyClub())||(!!m&&permHas(m))};
+  return roleAllows(myRoles(),r)||userShow().includes(r)||(r==='clubs'&&inAnyClub())||(r==='sup'&&(isWakeel()||permHas('sup_view')))||(!!m&&permHas(m))};
 const route=()=>{const r=(location.hash||'#home').slice(1);if(!ROUTES[r])return 'home';if(!routeOk(r))return 'home';return r};
 const AFTER=[];
 function render(){
@@ -762,7 +762,7 @@ function cycAlertsCard(name){const a=cycAlerts(name);if(!a.length)return '';
   return `<div class="card" style="border-right:4px solid var(--red,#c0392b)"><h3>🔔 تنبيهات دورات الإشراف</h3>${a.map(({p,c,x})=>`<div class="row" style="justify-content:space-between;gap:6px;margin:6px 0"><div><b>${esc(CYC_P[p].t)} – ${esc(c.name)}</b><div class="small muted">${range(c.from,c.to)}${x.missing.length?' – لم يُدرج: '+esc(x.missing.join('، ')):''}</div></div><div>${cycChip(x)} <button class="ib" data-act="go" data-r="sup" data-tab="${p}">فتح</button></div></div>`).join('')}<p class="small muted" style="margin:6px 0 0">يجب إدخال جدول كل دورة قبل بدايتها بثلاثة أيام، وإلا تصدر مساءلة.</p></div>`}
 function cycTitle(c,x){const P=CYC_P[c.prog];return x.stage==='d'?`إدخال جدول ${P.t} – ${c.name} قبل الموعد المحدد`:`استكمال ${P.t} – ${c.name}${x.missing.length?' (لم يُدرج: '+x.missing.join('، ')+')':''}`}
 function cycCard(p){const P=CYC_P[p],cs=cycles(p),ed=can('sup'),me=myName(),sel=(UI.cyc||{})[p]||'';
-  const sups=vals('sup_supervisors').filter(s=>ed||ME==='principal'||!ownRole('sup')||sameName(s.name,me)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+  const sups=vals('sup_supervisors').filter(s=>!supOnlyMine()||sameName(s.name,me)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   const old=addDays(todayISO(),-30),vis=cs.filter(c=>ed||!sups.length||sups.some(s=>!cycOff(c,s))),cur=vis.filter(c=>c.to>=old),past=vis.filter(c=>c.to<old);
   let late=0;
   const one=c=>{const offs=sups.filter(s=>cycOff(c,s)),rows=sups.filter(s=>!cycOff(c,s)).map(s=>{const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name),iq=(c.inqs||{})[k],ph=s.phone||(staffOf(s.name)||{}).phone;if(x.st==='late'&&!iq)late++;
@@ -781,9 +781,12 @@ const CYC_SCHEMA=[{k:'name',label:'اسم الدورة',req:1},{k:'from',label:'
 function cycInqMake(c,s){const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name);if((c.inqs||{})[k])return null;
   const id=inqCreate({teacher:s.name,prog:cycTitle(c,x),src:'الإشراف التربوي المقيم',from:c.from,to:c.to});mutate('sup_cycles',c.id,o=>{(o.inqs=o.inqs||{})[k]=id});return id}
 /* ============ الإشراف ============ */
-function visitsOK(){return !!(ME&&(ME==='principal'||permHas('sup')||ownRole('sup')))}
-function visitsBoot(){return !!(ME&&(ME==='principal'||myRoles().includes('supervisor')||myMods().includes('sup')||(((S().perms||{})[ME])||[]).includes('sup')))}
-function supOnlyMine(){return !!(ME&&ME!=='principal'&&ownRole('sup')&&!can('sup'))}
+function isWakeel(){const me=myName(),st=me&&vals('staff').find(x=>sameName(x.name,me));return !!(st&&/وكيل/.test(normAr(st.title||'')))}
+/* رؤية كل سجلات الإشراف المقيم: المدير والوكيل والإداري ومن له صلاحية الإشراف أو «sup_view» */
+function supViewAll(){return !!(ME&&(ME==='principal'||hasRole('admin')||can('sup')||permHas('sup_view')||isWakeel()))}
+function visitsOK(){return !!(ME&&(supViewAll()||ownRole('sup')))}
+function visitsBoot(){return !!(ME&&(ME==='principal'||myRoles().some(r=>r==='supervisor'||r==='admin')||myMods().some(m=>m==='sup'||m==='sup_view')||(((S().perms||{})[ME])||[]).includes('sup')))}
+function supOnlyMine(){return !!(ME&&!supViewAll())}
 function vSup(){
   const t=curTab('sup','sups'),only=supOnlyMine(),me=myName();const cf=p=>r=>{if(only&&!(sameName(r.supervisor,me)||sameName(r.by,me)))return false;const id=(UI.cyc||{})[p],c=id&&D.sup_cycles&&D.sup_cycles[id];return !c||inCyc(r,c)};let body='';
   if(t==='sups')body=tableView('sup_supervisors',{noTitle:0,filter:only?(r=>sameName(r.name,me)):null});
@@ -1820,6 +1823,9 @@ SEEDS.push({id:'duty-asm',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;
   const us=(A.listUsers()||[]).filter(u=>u.role!=='principal'&&(sameName(u.name,'أحمد عبد العاطي')||isShortOf('أحمد عبد العاطي',u.name)||/وكيل.*(طلاب|شوون الطلاب)/.test(titleOf(u))));if(!us.length)return false;
   us.forEach(u=>{if(!(u.mods||[]).includes('duty_asm'))A.updateUser(u.id,{mods:(u.mods||[]).concat(['duty_asm'])}).catch(()=>{})});
   setTimeout(()=>openModal('رصد الطابور الصباحي',`<p>صار رصد «حضور الطابور الصباحي» عند: ${esc(us.map(u=>u.name).join('، '))}.</p>`,''),1500)}});
+SEEDS.push({id:'wakeel-supview',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;const st=vals('staff'),titleOf=u=>{const x=(u.staffId&&D.staff[u.staffId])||st.find(y=>sameName(y.name,u.name));return normAr((x&&x.title)||'')};
+  const us=(A.listUsers()||[]).filter(u=>u.role!=='principal'&&/وكيل/.test(titleOf(u)));if(!us.length)return false;
+  us.forEach(u=>{if(!(u.mods||[]).includes('sup_view'))A.updateUser(u.id,{mods:(u.mods||[]).concat(['sup_view'])}).catch(()=>{})})}});
 SEEDS.push({id:'duty-members',run:()=>{const marked=new Set();vals('duty_days').forEach(d=>['asm','pray'].forEach(k=>Object.entries(d[k]||{}).forEach(([n,v])=>{if(v)marked.add(n)})));if(!marked.size)return false;
   const p=clone(dutyPlan());p.id='main';p.members=[...marked];put('duty_plan','main',p)}});
 SEEDS.push({id:'ahmed-duty',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;const t='أحمد عبد العاطي',us=(A.listUsers()||[]).filter(u=>u.role!=='principal'&&(sameName(u.name,t)||isShortOf(t,u.name)));if(!us.length)return false;
