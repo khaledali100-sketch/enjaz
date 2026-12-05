@@ -560,7 +560,8 @@ function allItems(){
   vals('sup_plc').forEach(v=>out.push({src:'الإشراف – مجتمع مهني',name:v.title||v.ptype||'برنامج مهني',from:v.date,to:v.date,owner:v.presenter,status:v.status,ev:v.evidence,ref:{c:'sup_plc',id:v.id},place:v.period?'الحصة '+v.period:''}));
   vals('sup_meet').forEach(v=>out.push({src:'الإشراف – اجتماع/لقاء',name:v.title||v.mtype||'اجتماع',from:v.date,to:v.date,owner:v.supervisor||v.by,status:v.status,ev:v.evidence,ref:{c:'sup_meet',id:v.id},place:[v.place,v.period?'الحصة '+v.period:''].filter(Boolean).join(' – ')}));
   vals('sup_exams').forEach(v=>out.push({src:'الإشراف – متابعة الاختبارات',name:[v.task,v.subject,v.etype].filter(Boolean).join(' – ')||'مهمة اختبارات',from:v.date,to:v.to||v.date,owner:v.supervisor||v.by,status:v.status,ev:v.evidence,ref:{c:'sup_exams',id:v.id},place:[v.grade,v.teacher].filter(Boolean).join(' – ')}));
-  return out.filter(x=>x.from);
+  const only=supOnlyMine(),me=myName();
+  return out.filter(x=>{if(!x.from)return false;if(only&&x.ref&&/^sup_/.test(x.ref.c||'')){const r=(D[x.ref.c]||{})[x.ref.id]||{};return sameName(r.supervisor,me)||sameName(r.by,me)||sameName(x.owner,me)}return true});
 }
 function endedState(it){const end=it.to||it.from;if(!end||end>=todayISO())return null;const r=[];if(!it.status)r.push('لم يحدد التنفيذ');else if(it.status==='لم ينفذ')r.push('لم يُنفّذ');if(!(it.ev||[]).length)r.push('لم تُرفق الشواهد');return {ok:!r.length,reasons:r}}
 const endOf=(p,from,to)=>endedState({from,to,status:p.status,ev:p.evidence});
@@ -780,9 +781,10 @@ const CYC_SCHEMA=[{k:'name',label:'اسم الدورة',req:1},{k:'from',label:'
 function cycInqMake(c,s){const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name);if((c.inqs||{})[k])return null;
   const id=inqCreate({teacher:s.name,prog:cycTitle(c,x),src:'الإشراف التربوي المقيم',from:c.from,to:c.to});mutate('sup_cycles',c.id,o=>{(o.inqs=o.inqs||{})[k]=id});return id}
 /* ============ الإشراف ============ */
+function supOnlyMine(){return !!(ME&&ME!=='principal'&&ownRole('sup')&&!can('sup'))}
 function vSup(){
-  const t=curTab('sup','sups');const cf=p=>r=>{const id=(UI.cyc||{})[p],c=id&&D.sup_cycles&&D.sup_cycles[id];return !c||inCyc(r,c)};let body='';
-  if(t==='sups')body=tableView('sup_supervisors',{noTitle:0});
+  const t=curTab('sup','sups'),only=supOnlyMine(),me=myName();const cf=p=>r=>{if(only&&!(sameName(r.supervisor,me)||sameName(r.by,me)))return false;const id=(UI.cyc||{})[p],c=id&&D.sup_cycles&&D.sup_cycles[id];return !c||inCyc(r,c)};let body='';
+  if(t==='sups')body=tableView('sup_supervisors',{noTitle:0,filter:only?(r=>sameName(r.name,me)):null});
   if(t==='visits'){const rows=vals('sup_visits').filter(cf('visits'));const byT={};rows.forEach(r=>{const k=r.vtype||'غير محدد';byT[k]=(byT[k]||0)+1});
     body=statusKpis(rows,'الزيارات المجدولة')+(Object.keys(byT).length?`<div class="card"><h3>بيان أنواع الزيارات</h3><div class="row">${Object.entries(byT).map(([k,v])=>`<span class="tag">${esc(k)}: ${v}</span>`).join('')}</div></div>`:'')+cycCard('visits')+tableView('sup_visits',{filter:cf('visits')});}
   if(t==='lessons')body=statusKpis(vals('sup_lessons').filter(cf('lessons')),'الدروس والزيارات')+cycCard('lessons')+tableView('sup_lessons',{filter:cf('lessons')});
