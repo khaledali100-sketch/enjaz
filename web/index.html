@@ -561,7 +561,7 @@ function allItems(){
   vals('sup_meet').forEach(v=>out.push({src:'الإشراف – اجتماع/لقاء',name:v.title||v.mtype||'اجتماع',from:v.date,to:v.date,owner:v.supervisor||v.by,status:v.status,ev:v.evidence,ref:{c:'sup_meet',id:v.id},place:[v.place,v.period?'الحصة '+v.period:''].filter(Boolean).join(' – ')}));
   vals('sup_exams').forEach(v=>out.push({src:'الإشراف – متابعة الاختبارات',name:[v.task,v.subject,v.etype].filter(Boolean).join(' – ')||'مهمة اختبارات',from:v.date,to:v.to||v.date,owner:v.supervisor||v.by,status:v.status,ev:v.evidence,ref:{c:'sup_exams',id:v.id},place:[v.grade,v.teacher].filter(Boolean).join(' – ')}));
   const only=supOnlyMine(),me=myName();
-  return out.filter(x=>{if(!x.from)return false;if(only&&x.ref&&/^sup_/.test(x.ref.c||'')){const r=(D[x.ref.c]||{})[x.ref.id]||{};return sameName(r.supervisor,me)||sameName(r.by,me)||sameName(x.owner,me)}return true});
+  const vok=visitsOK();return out.filter(x=>{if(!x.from)return false;if(x.ref&&x.ref.c==='sup_visits'&&!vok)return false;if(only&&x.ref&&/^sup_/.test(x.ref.c||'')){const r=(D[x.ref.c]||{})[x.ref.id]||{};return sameName(r.supervisor,me)||sameName(r.by,me)||sameName(x.owner,me)}return true});
 }
 function endedState(it){const end=it.to||it.from;if(!end||end>=todayISO())return null;const r=[];if(!it.status)r.push('لم يحدد التنفيذ');else if(it.status==='لم ينفذ')r.push('لم يُنفّذ');if(!(it.ev||[]).length)r.push('لم تُرفق الشواهد');return {ok:!r.length,reasons:r}}
 const endOf=(p,from,to)=>endedState({from,to,status:p.status,ev:p.evidence});
@@ -739,6 +739,7 @@ const CYC_OF={};Object.entries(CYC_P).forEach(([p,v])=>CYC_OF[v.c]=p);
 const CYC_ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
 const cycles=p=>vals('sup_cycles').filter(c=>c.prog===p).sort((a,b)=>String(a.from).localeCompare(String(b.from)));
 const cycDue=c=>c.due||addDays(c.from,-3);
+const cycOff=(c,s)=>!!((c.off||{})[nameKey(s.name||s)]);
 const inCyc=(r,c)=>r.cycle?r.cycle===c.id:(!!r.date&&r.date>=c.from&&r.date<=c.to);
 function cycOfRow(coll,r){const p=CYC_OF[coll];return p?cycles(p).find(c=>inCyc(r,c)):null}
 function C_CYC(coll){return {h:'الدورة',v:r=>{const c=cycOfRow(coll,r);return c?`<span class="tag">${esc(c.name)}</span>`:'<span class="muted">—</span>'}}}
@@ -757,22 +758,23 @@ function cycStat(c,s){const P=CYC_P[c.prog],t=todayISO(),due=cycDue(c);
   return {rows,missing,done,exec,st,msg,stage:t>=c.from?'s':'d',need,teachers}}
 const cycChip=x=>`<span class="st ${x.st==='ok'?'ok':x.st==='late'?'no':x.st==='warn'?'warn':'na'}">${esc(x.msg)}</span>`;
 function cycAlerts(name){const out=[];const s=vals('sup_supervisors').find(x=>sameName(x.name,name));if(!s)return out;
-  Object.keys(CYC_P).forEach(p=>cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-7))return;const x=cycStat(c,s);if(x.st==='warn'||x.st==='late')out.push({p,c,x})}));return out}
-function cycLateCount(){let n=0;vals('sup_supervisors').forEach(s=>Object.keys(CYC_P).forEach(p=>cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-7))return;const x=cycStat(c,s);if(x.st==='late'&&!(c.inqs||{})[x.stage+':'+nameKey(s.name)])n++})));return n}
+  Object.keys(CYC_P).forEach(p=>cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-7)||cycOff(c,s))return;const x=cycStat(c,s);if(x.st==='warn'||x.st==='late')out.push({p,c,x})}));return out}
+function cycLateCount(){let n=0;vals('sup_supervisors').forEach(s=>Object.keys(CYC_P).forEach(p=>cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-7)||cycOff(c,s))return;const x=cycStat(c,s);if(x.st==='late'&&!(c.inqs||{})[x.stage+':'+nameKey(s.name)])n++})));return n}
 function cycAlertsCard(name){const a=cycAlerts(name);if(!a.length)return '';
   return `<div class="card" style="border-right:4px solid var(--red,#c0392b)"><h3>🔔 تنبيهات دورات الإشراف</h3>${a.map(({p,c,x})=>`<div class="row" style="justify-content:space-between;gap:6px;margin:6px 0"><div><b>${esc(CYC_P[p].t)} – ${esc(c.name)}</b><div class="small muted">${range(c.from,c.to)}${x.missing.length?' – لم يُدرج: '+esc(x.missing.join('، ')):''}</div></div><div>${cycChip(x)} <button class="ib" data-act="go" data-r="sup" data-tab="${p}">فتح</button></div></div>`).join('')}<p class="small muted" style="margin:6px 0 0">يجب إدخال جدول كل دورة قبل بدايتها بثلاثة أيام، وإلا تصدر مساءلة.</p></div>`}
 function cycTitle(c,x){const P=CYC_P[c.prog];return x.stage==='d'?`إدخال جدول ${P.t} – ${c.name} قبل الموعد المحدد`:`استكمال ${P.t} – ${c.name}${x.missing.length?' (لم يُدرج: '+x.missing.join('، ')+')':''}`}
 function cycCard(p){const P=CYC_P[p],cs=cycles(p),ed=can('sup'),me=myName(),sel=(UI.cyc||{})[p]||'';
   const sups=vals('sup_supervisors').filter(s=>ed||ME==='principal'||!ownRole('sup')||sameName(s.name,me)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
-  const old=addDays(todayISO(),-30),cur=cs.filter(c=>c.to>=old),past=cs.filter(c=>c.to<old);
+  const old=addDays(todayISO(),-30),vis=cs.filter(c=>ed||!sups.length||sups.some(s=>!cycOff(c,s))),cur=vis.filter(c=>c.to>=old),past=vis.filter(c=>c.to<old);
   let late=0;
-  const one=c=>{const rows=sups.map(s=>{const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name),iq=(c.inqs||{})[k],ph=s.phone||(staffOf(s.name)||{}).phone;if(x.st==='late'&&!iq)late++;
+  const one=c=>{const offs=sups.filter(s=>cycOff(c,s)),rows=sups.filter(s=>!cycOff(c,s)).map(s=>{const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name),iq=(c.inqs||{})[k],ph=s.phone||(staffOf(s.name)||{}).phone;if(x.st==='late'&&!iq)late++;
       return `<div class="row" style="justify-content:space-between;gap:6px;padding:6px 0;border-top:1px dashed var(--line,#ddd)"><div style="flex:1;min-width:150px"><b>${esc(s.name)}</b>${p==='plc'&&(s.plcDay||s.plcPeriod)?` <span class="small muted">(${esc([s.plcDay,s.plcPeriod?'الحصة '+s.plcPeriod:''].filter(Boolean).join(' – '))})</span>`:''}
         <div class="small muted">المُدخل: ${x.rows.length}${x.need==='teachers'&&x.teachers.length?` – المعلمون: ${x.teachers.length-x.missing.length}/${x.teachers.length}`:''} – نُفّذ: ${x.exec}/${x.rows.length}${x.missing.length?`<br>لم يُدرج: ${esc(x.missing.join('، '))}`:''}</div></div>
-        <div style="text-align:left">${cycChip(x)}${ed&&x.st!=='ok'&&ph?` <a class="ib" target="_blank" rel="noopener" href="${waURL(ph,cycMsg(c,s,x))}" title="تذكير بالواتساب">💬</a>`:''}${ME==='principal'&&x.st==='late'?(iq?` <button class="ib" data-act="inqOpen" data-id="${iq}">⚖ صدرت</button>`:` <button class="ib" data-act="cycInq" data-c="${c.id}" data-n="${esc(s.name)}">⚖ مساءلة</button>`):''}</div></div>`}).join('');
+        <div style="text-align:left">${cycChip(x)}${ed&&x.st!=='ok'&&ph?` <a class="ib" target="_blank" rel="noopener" href="${waURL(ph,cycMsg(c,s,x))}" title="تذكير بالواتساب">💬</a>`:''}${ME==='principal'&&x.st==='late'?(iq?` <button class="ib" data-act="inqOpen" data-id="${iq}">⚖ صدرت</button>`:` <button class="ib" data-act="cycInq" data-c="${c.id}" data-n="${esc(s.name)}">⚖ مساءلة</button>`):''}${ed?` <button class="ib" data-act="cycOff" data-c="${c.id}" data-n="${esc(s.name)}" title="هذه الدورة لا تعني هذا المشرف: يُحذف اسمه منها">🚫 لا تعنيه</button>`:''}</div></div>`}).join('')
+      +(ed&&offs.length?`<div class="small muted" style="padding:6px 0;border-top:1px dashed var(--line,#ddd)">لا تعنيهم هذه الدورة: ${offs.map(s=>`${esc(s.name)} <button class="ib" data-act="cycOff" data-c="${c.id}" data-n="${esc(s.name)}" title="إرجاعه إلى الدورة">↩ إرجاع</button>`).join(' ')}</div>`:'');
     return `<div class="card" style="margin:8px 0;padding:10px 12px"><div class="row" style="justify-content:space-between;gap:6px"><div><b>${esc(c.name)}</b> <span class="small">${range(c.from,c.to)}</span><div class="small muted">آخر موعد لإدخال الجدول: ${dayName(cycDue(c))} ${hij(cycDue(c))} هـ${c.note?' – '+esc(c.note):''}</div></div>
       <div><button class="ib ${sel===c.id?'on':''}" data-act="cycFlt" data-p="${p}" data-c="${c.id}" title="عرض سجلات هذه الدورة فقط">${sel===c.id?'✖ إلغاء التصفية':'🔎 سجلاتها'}</button>${ed?`<button class="ib" data-act="cycEdit" data-p="${p}" data-c="${c.id}">✎ تعديل</button><button class="ib" data-act="cycDel" data-c="${c.id}" style="color:var(--bad)">🗑 حذف</button>`:''}</div></div>
-      ${sups.length?rows:'<div class="small muted">أضف المشرفين أولاً في تبويب «المشرفون والمعلمون».</div>'}</div>`};
+      ${sups.length?(rows||(offs.length&&!ed?'':'<div class="small muted">لا يوجد مشرف معنيّ بهذه الدورة.</div>')):'<div class="small muted">أضف المشرفين أولاً في تبويب «المشرفون والمعلمون».</div>'}</div>`};
   const body=cur.map(one).join('')+(past.length?`<details><summary class="small">الدورات السابقة (${past.length})</summary>${past.map(one).join('')}</details>`:'');
   return `<div class="card"><div class="row" style="justify-content:space-between;gap:6px"><h3 style="margin:0">🔄 دورات ${esc(P.t)}</h3><div>${ME==='principal'&&late?`<button class="btn sm red" data-act="cycInqAll" data-p="${p}">⚖ مساءلة لكل المتأخرين (${late})</button> `:''}${ed?`<button class="btn sm" data-act="cycAdd" data-p="${p}">+ دورة</button>`:''}</div></div>
     ${cs.length?body:`<p class="small muted" style="margin:6px 0 0">لا توجد دورات بعد.${ed?' أضف دورة وحدد تاريخ بدايتها ونهايتها، ويُطلب من كل مشرف إدخال جدوله قبل البداية بثلاثة أيام.':''}</p>`}</div>`}
@@ -781,6 +783,8 @@ const CYC_SCHEMA=[{k:'name',label:'اسم الدورة',req:1},{k:'from',label:'
 function cycInqMake(c,s){const x=cycStat(c,s),k=x.stage+':'+nameKey(s.name);if((c.inqs||{})[k])return null;
   const id=inqCreate({teacher:s.name,prog:cycTitle(c,x),src:'الإشراف التربوي المقيم',from:c.from,to:c.to});mutate('sup_cycles',c.id,o=>{(o.inqs=o.inqs||{})[k]=id});return id}
 /* ============ الإشراف ============ */
+function visitsOK(){return !!(ME&&(ME==='principal'||permHas('sup')||ownRole('sup')))}
+function visitsBoot(){return !!(ME&&(ME==='principal'||myRoles().includes('supervisor')||myMods().includes('sup')||(((S().perms||{})[ME])||[]).includes('sup')))}
 function supOnlyMine(){return !!(ME&&ME!=='principal'&&ownRole('sup')&&!can('sup'))}
 function vSup(){
   const t=curTab('sup','sups'),only=supOnlyMine(),me=myName();const cf=p=>r=>{if(only&&!(sameName(r.supervisor,me)||sameName(r.by,me)))return false;const id=(UI.cyc||{})[p],c=id&&D.sup_cycles&&D.sup_cycles[id];return !c||inCyc(r,c)};let body='';
@@ -1681,9 +1685,10 @@ const ACT={
   cycAdd:el=>{const p=el.dataset.p,cs=cycles(p),last=cs[cs.length-1];editForm('إضافة دورة – '+CYC_P[p].t,CYC_SCHEMA,{name:'الدورة '+(CYC_ORD[cs.length]||cs.length+1),need:CYC_P[p].need,from:last?addDays(last.to,1):todayISO()},o=>{put('sup_cycles',uid(),Object.assign(o,{prog:p}))})},
   cycEdit:el=>{const c=D.sup_cycles[el.dataset.c];if(!c)return;editForm('تعديل '+c.name,CYC_SCHEMA,c,o=>{put('sup_cycles',c.id,Object.assign(clone(c),o))},async()=>{if(await confirmBox('حذف «'+c.name+'»؟ (لا تُحذف الزيارات والبرامج المسجلة)'))del('sup_cycles',c.id)})},
   cycDel:async el=>{const c=D.sup_cycles[el.dataset.c];if(c&&await confirmBox('حذف «'+c.name+'» ('+hij(c.from)+' – '+hij(c.to)+' هـ)؟\nلا تُحذف الزيارات والبرامج المسجلة.'))del('sup_cycles',el.dataset.c)},
+  cycOff:el=>{const c=D.sup_cycles[el.dataset.c];if(!c||!can('sup'))return;const k=nameKey(el.dataset.n),was=!!(c.off||{})[k];mutate('sup_cycles',c.id,o=>{o.off=o.off||{};if(o.off[k])delete o.off[k];else o.off[k]=1});toast(was?'أُرجع إلى الدورة':'حُذف اسمه من الدورة')},
   cycFlt:el=>{UI.cyc=UI.cyc||{};UI.cyc[el.dataset.p]=UI.cyc[el.dataset.p]===el.dataset.c?'':el.dataset.c;render()},
   cycInq:async el=>{const c=D.sup_cycles[el.dataset.c],s=vals('sup_supervisors').find(x=>x.name===el.dataset.n);if(!c||!s)return;const x=cycStat(c,s);if(!await confirmBox(`إصدار مساءلة للأستاذ ${s.name}؟\n«${cycTitle(c,x)}»`))return;const id=cycInqMake(c,s);if(id){toast('صدرت المساءلة');setTimeout(()=>inqOpen(id),200)}},
-  cycInqAll:async el=>{const p=el.dataset.p,list=[];cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-30))return;vals('sup_supervisors').forEach(s=>{const x=cycStat(c,s);if(x.st==='late'&&!(c.inqs||{})[x.stage+':'+nameKey(s.name)])list.push([c,s])})});if(!list.length)return;
+  cycInqAll:async el=>{const p=el.dataset.p,list=[];cycles(p).forEach(c=>{if(c.to<addDays(todayISO(),-30))return;vals('sup_supervisors').forEach(s=>{if(cycOff(c,s))return;const x=cycStat(c,s);if(x.st==='late'&&!(c.inqs||{})[x.stage+':'+nameKey(s.name)])list.push([c,s])})});if(!list.length)return;
     if(!await confirmBox(`إصدار ${list.length} مساءلة؟\n`+list.map(([c,s])=>'• '+s.name+' – '+c.name).join('\n'),'إصدار المساءلات'))return;let n=0;list.forEach(([c,s])=>{if(cycInqMake(D.sup_cycles[c.id]||c,s))n++});toast('صدرت '+n+' مساءلة')},
   circLink:el=>circMatch(el.dataset.id,true),
   cmApply:()=>MODAL&&MODAL.apply&&MODAL.apply(),
@@ -1835,7 +1840,7 @@ async function boot(){
   if(cl){try{DB=await Promise.race([cl.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){DB=null}}
   if(DB){
     MODE='db';setDot('');let first=0;const tm=setTimeout(()=>{if(first<COLLS.length)toast('الاتصال بطيء؛ قد لا تظهر أحدث البيانات بعد')},10000);
-    COLLS.forEach(c=>{let got=false;if(((c==='hl_cases'&&!myRoles().some(r=>['principal','health','counselor'].includes(r)))||((c==='parents'||c==='pmsgs')&&!permHas('msgs')))&&window.ENJAZ_WEB){D[c]={};if(++first===COLLS.length){clearTimeout(tm);setDot('ok');setTimeout(runSeeds,300)}return}const own=c==='inquiries'&&window.ENJAZ_WEB&&ME!=='principal'&&window.ENJAZ_AUTH&&window.ENJAZ_AUTH.user;(own?DB.collection(c).where('tuid','==',window.ENJAZ_AUTH.user.uid):DB.collection(c)).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});D[c]=m;if(!got&&!s.metadata.fromCache){got=true;if(++first===COLLS.length){clearTimeout(tm);setDot('ok');setTimeout(runSeeds,300);setTimeout(scheduleWuduNotif,1500)}}scheduleRender()},err=>{console.warn(c,err);setDot('err')})});
+    COLLS.forEach(c=>{let got=false;if(((c==='hl_cases'&&!myRoles().some(r=>['principal','health','counselor'].includes(r)))||((c==='parents'||c==='pmsgs')&&!permHas('msgs'))||(c==='sup_visits'&&!visitsBoot()))&&window.ENJAZ_WEB){D[c]={};if(++first===COLLS.length){clearTimeout(tm);setDot('ok');setTimeout(runSeeds,300)}return}const own=c==='inquiries'&&window.ENJAZ_WEB&&ME!=='principal'&&window.ENJAZ_AUTH&&window.ENJAZ_AUTH.user;(own?DB.collection(c).where('tuid','==',window.ENJAZ_AUTH.user.uid):DB.collection(c)).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});D[c]=m;if(!got&&!s.metadata.fromCache){got=true;if(++first===COLLS.length){clearTimeout(tm);setDot('ok');setTimeout(runSeeds,300);setTimeout(scheduleWuduNotif,1500)}}scheduleRender()},err=>{console.warn(c,err);setDot('err')})});
     setTimeout(()=>{if(first>0)setDot('ok')},4000);
     setTimeout(runSeeds,8000);
     try{ASSETS=await cl.use('assets')}catch(e){}

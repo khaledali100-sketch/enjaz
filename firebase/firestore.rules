@@ -9,7 +9,7 @@ service cloud.firestore {
     function profile() { return get(userDoc()).data; }
     function active() { return signedIn() && exists(userDoc()) && profile().active != false; }
     function principal() { return active() && profile().role == 'principal'; }
-    function openColl(coll) { return !(coll in ['users', 'meta', 'settings', 'oplog', 'logins', 'inquiries', 'hl_cases', 'parents', 'pmsgs']); }
+    function openColl(coll) { return !(coll in ['users', 'meta', 'settings', 'oplog', 'logins', 'inquiries', 'hl_cases', 'parents', 'pmsgs', 'sup_visits']); }
     function settingsPath() { return /databases/$(database)/documents/settings/main; }
     // إغلاق الإضافة: للجميع (settings/main.lockAll) أو لمستخدم بعينه (users/{uid}.canAdd == false).
     function mayWrite() {
@@ -65,6 +65,19 @@ service cloud.firestore {
     }
     match /pmsgs/{id} {
       allow read, write: if principal() || (active() && profile().get('mods', []).hasAny(['msgs']));
+    }
+
+    // الزيارات الصفية: المدير والمشرفون ومن أُعطي صلاحية «الإشراف» فقط (لا تظهر للمعلمين).
+    function supAccess() {
+      return principal() || (active() && (profile().role == 'supervisor'
+        || profile().get('roles', []).hasAny(['supervisor'])
+        || profile().get('mods', []).hasAny(['sup'])
+        || (exists(settingsPath()) && get(settingsPath()).data.get('perms', {}).get(profile().role, []).hasAny(['sup']))));
+    }
+    match /sup_visits/{id} {
+      allow read: if supAccess();
+      allow create, update: if supAccess() && mayWrite();
+      allow delete: if principal();
     }
 
     // سجل العمليات: يُضاف إليه فقط، ولا يُعدَّل ولا يُحذف، ويقرؤه المدير.
