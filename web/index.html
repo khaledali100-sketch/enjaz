@@ -404,7 +404,7 @@ const curTab=(key,def)=>UI.tab[key]||def;
 
 /* ============ الرئيسية ============ */
 /* واجهة الرئيسية: مجموعات بعناوين، ولكل أيقونة لون بحسب تخصصها */
-const HOME_GROUPS=[['المتابعة اليومية',['mine','tasks','duty','close','upcoming','ended','byowner','inq']],['الخطط والبرامج',['op','pip','aware','safety','health']],['الإشراف والتعليم',['sup','clubs','achieve']],['الطلاب والانضباط',['dis','msgs']],['الإدارة والأنظمة',['circ','conv','oplog','prefs']]];
+const HOME_GROUPS=[['المتابعة اليومية',['mine','tasks','duty','close','upcoming','ended','circ','inq']],['الخطط والبرامج',['op','pip','aware','safety','health']],['الإشراف والتعليم',['sup','clubs','achieve']],['الطلاب والانضباط',['dis','msgs']],['الإدارة والأنظمة',['byowner','conv','oplog','prefs']]];
 const TILE_C={mine:'teal',tasks:'green',duty:'teal',close:'teal',upcoming:'amber',ended:'coral',inq:'red',op:'blue',pip:'blue',aware:'blue',byowner:'purple',sup:'purple',clubs:'pink',achieve:'pink',dis:'coral',health:'red',msgs:'green',circ:'gray',safety:'amber',conv:'gray',oplog:'gray',prefs:'gray'};
 const TILE_SUB={mine:'برامجك المسندة إليك',tasks:'برامج اليوم وتنفيذها',duty:'الطابور والفسحة والوضوء',close:'بنود إغلاق اليوم',upcoming:'خلال الأسبوعين القادمين',ended:'المنفّذ والمتأخر',inq:'مساءلات القصور والردود',op:'المجالات والأهداف والبرامج',pip:'المعايير والمؤشرات والإجراءات',aware:'برامج الوحدة وشواهدها',byowner:'إنجاز كل مسؤول',sup:'الزيارات والدروس والاختبارات',clubs:'خطط الأندية وطلابها',achieve:'الإنجازات وشواهدها',dis:'الغياب والتأخر والمتابعة',health:'البرامج والحالات الصحية',msgs:'واتساب أولياء الأمور',circ:'التعاميم ومتابعتها',safety:'المبنى والإخلاء والأعطال',conv:'هجري ↔ ميلادي',oplog:'كل عملية ومن نفّذها',prefs:'الحسابات والصلاحيات'};
 function vHome(){
