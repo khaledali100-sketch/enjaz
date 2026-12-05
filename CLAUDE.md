@@ -122,6 +122,8 @@ avoid tables/code blocks in replies to him.
 - Levels everywhere: التهيئة 25 / الانطلاق 50 / التقدم 75 / التميز 100 (`LEVELS`).
 - Teacher achievements scopes: المدرسة، إدارة التعليم، الوزارة، إقليمي، دولي.
 
+- Deleting is principal-only: `DEL_ACTS` (click dispatcher refuses + `body.np` CSS hides those buttons), editForm `onDel` button only for principal; rules: generic delete = principal() (except dis_students full sync). Parents delete action is `parDel` (was clashing with plan `pDel`).
+
 ## Working agreements
 - Test changes headless with Playwright (Chrome at /usr/bin/google-chrome), mobile
   viewport 400×860; check for page errors.

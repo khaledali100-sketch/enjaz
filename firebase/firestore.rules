@@ -86,7 +86,8 @@ service cloud.firestore {
     match /{coll}/{id} {
       allow read: if openColl(coll) && active();
       allow create, update: if openColl(coll) && mayWrite();
-      allow delete: if openColl(coll) && mayWrite() && profile().role != 'staff';
+      // الحذف للمدير فقط (عدا أسماء الطلاب عند «تحديث كامل» من ملف Excel)
+      allow delete: if openColl(coll) && (principal() || (coll == 'dis_students' && mayWrite() && profile().role != 'staff'));
     }
   }
 }
