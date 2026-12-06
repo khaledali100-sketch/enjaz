@@ -1190,13 +1190,29 @@ function disToday(){
   <div style="margin-top:10px"><b class="small">رسائل التوعية:</b>${(doc.messages||[]).map((m,i)=>`<div class="evi" style="margin-top:6px"><span style="white-space:normal">${esc(m)}</span><a class="btn sm wa" target="_blank" rel="noopener" href="${waURL('',m)}">واتساب</a>${ed?`<button class="ib" data-act="msgDel" data-i="${i}">✕</button>`:''}</div>`).join('')||' <span class="muted small">لا توجد</span>'} ${ed?'<button class="btn sm ghost" data-act="msgAdd">+ رسالة توعوية</button>':''}</div></div>
   <div class="card"><h3>٤ التحليل والمتابعة</h3>${recorded.length?`<ul style="margin:0;padding-right:18px"><li>أعلى غياب: <b>${esc(cname(top.c))}</b> (${top.ab} غائب – ${pct(top.rate)} حضور)</li><li>أعلى تأخر: <b>${esc(cname(topL.c))}</b> (${topL.lt} متأخر)</li><li>فصول بانتظام كامل: ${recorded.filter(r=>!r.ab).map(r=>esc(cname(r.c))).join('، ')||'لا يوجد'}</li></ul>`:'<span class="muted small">لم تُدخل بيانات اليوم بعد</span>'}<div style="margin-top:8px"><button class="btn sm line" data-act="dtab" data-v="analysis">التحليل التفصيلي</button> <button class="btn sm line" data-act="dtab" data-v="repeat">المتكررون</button></div></div>`;
 }
+/* رسالة واتساب كاملة لولي الأمر (الانضباط) */
+function stuRec(n){return stuStats(Object.keys(D.dis_days).sort())[nameKey(n)]||{ab:[],lt:[],mins:0}}
+function parentMsg(o){const m=stuRec(o.student),cl=classById(o.classId),cls=cl?[cl.stage,cname(cl)].filter(Boolean).join(' – '):'',sch=S().school||'',d=o.date;
+  const lt=d&&m.lt.find(x=>x.dt===d),r=o.reason||'',isAb=/غياب/.test(r),isLt=/تأخر/.test(r);
+  const L=['السلام عليكم ورحمة الله وبركاته',`المكرم ولي أمر الطالب/ ${o.student}${o.parent?' ('+o.parent+')':''} حفظه الله`,'',
+    `نفيدكم من ${sch?'إدارة '+sch:'إدارة المدرسة'} بما يلي:`,`▪ الطالب: ${o.student}`];
+  if(cls)L.push(`▪ الفصل: ${cls}`);
+  if(r)L.push(`▪ الموضوع: ${r}`);
+  if(d)L.push(`▪ اليوم والتاريخ: ${dayName(d)} ${hij(d)} هـ الموافق ${greg(d)} م`);
+  if(lt&&lt.m>0)L.push(`▪ مدة التأخر في هذا اليوم: ${lt.m} دقيقة`);
+  if(isAb||isLt||m.ab.length||m.lt.length){L.push('','إجمالي سجل الطالب منذ بداية العام:');
+    L.push(`▪ أيام الغياب: ${m.ab.length}${m.ab.length?' ('+m.ab.slice(-6).map(x=>dayName(x)+' '+hij(x)).join('، ')+(m.ab.length>6?'، …':'')+')':''}`);
+    L.push(`▪ مرات التأخر: ${m.lt.length}${m.mins?' بمجموع '+m.mins+' دقيقة':''}`)}
+  L.push('',isAb?'نأمل منكم متابعة انتظام ابنكم في الحضور، وتزويد المدرسة بما يبرر الغياب إن وُجد.':isLt?'نأمل منكم الحرص على حضور ابنكم في الوقت المحدد قبل بداية الطابور الصباحي.':'نأمل منكم التواصل مع المدرسة لمتابعة ابنكم.',
+    'شاكرين لكم تعاونكم وحرصكم.','',sch?'إدارة '+sch:'إدارة المدرسة');
+  return L.join('\n')}
 const CALL_SCHEMA=[F.date,{k:'student',label:'اسم الطالب',req:1},{k:'classId',label:'الفصل',t:'select',opts:()=>classesSorted().map(c=>[c.id,c.stage+' – '+cname(c)])},{k:'reason',label:'سبب التواصل',t:'select',opts:['غياب','تأخر','غياب متكرر','تأخر متكرر','سلوك','أخرى']},{k:'parent',label:'اسم ولي الأمر'},{k:'phone',label:'جوال ولي الأمر',ph:'05xxxxxxxx'},{k:'cstatus',label:'حالة الاتصال',t:'select',opts:['رد','لم يرد'],req:1},{k:'result',label:'نتيجة الاتصال',t:'select',opts:RESULTS},{k:'notes',label:'ملاحظات',t:'textarea'}];
 function disCalls(){
   const ed=can('dis'),rows=vals('dis_calls').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const n=rows.length,ans=rows.filter(r=>r.cstatus==='رد').length;
   return `<div class="kpis"><div class="kpi"><small>عدد الاتصالات</small><b>${n}</b></div><div class="kpi o"><small>رد</small><b>${ans}</b></div><div class="kpi r"><small>لم يرد</small><b>${n-ans}</b></div><div class="kpi g"><small>نسبة الاستجابة</small><b>${n?Math.round(ans/n*100):0}%</b></div></div>
   <div class="flt"><h3 style="margin:0;color:var(--pri);flex:1">سجل التواصل مع أولياء الأمور</h3>${ed?'<button class="btn sm" data-act="callAdd">+ تسجيل اتصال</button>':''}</div>
-  ${n?`<div class="tw"><table><thead><tr><th>اليوم</th><th>التاريخ</th><th>الطالب</th><th>الفصل</th><th>السبب</th><th>ولي الأمر</th><th>الجوال</th><th>حالة الاتصال</th><th>النتيجة</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${dayName(r.date)}</td><td>${fdt(r.date)}</td><td><b>${esc(r.student)}</b></td><td>${esc(cname(classById(r.classId)))}</td><td>${esc(r.reason||'—')}</td><td>${esc(r.parent||'—')}</td><td>${r.phone?`<a class="ib" target="_blank" rel="noopener" href="${waURL(r.phone,`السلام عليكم ولي أمر الطالب/ ${r.student}\nنفيدكم بـ${r.reason||'متابعة'} ابنكم بتاريخ ${greg(r.date)}، ونأمل التواصل مع المدرسة.\n${S().school||''}`)}">💬 <span dir="ltr">${esc(r.phone)}</span></a>`:'—'}</td><td>${r.cstatus==='رد'?'<span class="st ok">رد</span>':r.cstatus==='لم يرد'?'<span class="st no">لم يرد</span>':'—'}</td><td class="small">${esc(r.result||'')}${r.notes?'<div class="muted">'+esc(r.notes)+'</div>':''}</td><td style="white-space:nowrap">${ed?`<button class="ib" data-act="callEdit" data-id="${r.id}">✎</button><button class="ib" data-act="callDel" data-id="${r.id}">🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">لا توجد اتصالات مسجلة</div>'}`;
+  ${n?`<div class="tw"><table><thead><tr><th>اليوم</th><th>التاريخ</th><th>الطالب</th><th>الفصل</th><th>السبب</th><th>ولي الأمر</th><th>الجوال</th><th>حالة الاتصال</th><th>النتيجة</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${dayName(r.date)}</td><td>${fdt(r.date)}</td><td><b>${esc(r.student)}</b></td><td>${esc(cname(classById(r.classId)))}</td><td>${esc(r.reason||'—')}</td><td>${esc(r.parent||'—')}</td><td>${r.phone?`<a class="ib" target="_blank" rel="noopener" href="${waURL(r.phone,parentMsg(r))}">💬 <span dir="ltr">${esc(r.phone)}</span></a>`:'—'}</td><td>${r.cstatus==='رد'?'<span class="st ok">رد</span>':r.cstatus==='لم يرد'?'<span class="st no">لم يرد</span>':'—'}</td><td class="small">${esc(r.result||'')}${r.notes?'<div class="muted">'+esc(r.notes)+'</div>':''}</td><td style="white-space:nowrap">${ed?`<button class="ib" data-act="callEdit" data-id="${r.id}">✎</button><button class="ib" data-act="callDel" data-id="${r.id}">🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">لا توجد اتصالات مسجلة</div>'}`;
 }
 /* ======== أسماء الطلاب لكل فصل + التحضير بالضغط ======== */
 const rosterOf=cid=>vals('dis_students').filter(x=>x.cid===cid).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
@@ -1609,7 +1625,7 @@ const ACT={
     if(setCnt)Object.keys(per).forEach(cid=>{const cl=D.dis_classes[cid];if(cl)put('dis_classes',cid,Object.assign(clone(cl),{count:rosterOf(cid).length}))});NOLOG=false;logOp('add','dis_students','import',{name:'استيراد '+n+' طالب، نقل '+mv+(rm?'، حذف '+rm:'')});closeModal();toast('جديد: '+n+' · نُقل: '+mv+(rm?' · حُذف: '+rm:''));render()},
   stuOne:el=>{const n=el.dataset.n,c=el.dataset.c,m=stuStats(Object.keys(D.dis_days).sort())[nameKey(n)]||{ab:[],lt:[],mins:0};const ph=(vals('dis_students').find(r=>nameKey(r.name)===nameKey(n))||{}).phone;
     openModal(n,`<p class="small muted">${esc(cname(classById(c)))}${ph?' · ولي الأمر: <span dir="ltr">'+esc(ph)+'</span>':''} · كل العام</p><div class="kpis"><div class="kpi r"><small>أيام الغياب</small><b>${m.ab.length}</b></div><div class="kpi o"><small>مرات التأخر</small><b>${m.lt.length}</b></div><div class="kpi"><small>دقائق التأخر</small><b>${m.mins}</b></div></div>
-    ${m.ab.length?`<h3>أيام الغياب</h3><div class="small">${m.ab.map(d=>esc(dayName(d)+' '+hij(d))).join('، ')}</div>`:''}${m.lt.length?`<h3 style="margin-top:10px">أيام التأخر</h3><div class="small">${m.lt.map(x=>esc(dayName(x.dt)+' '+hij(x.dt))+(x.m>0?' <b>('+x.m+' د)</b>':'')).join('، ')}</div>`:''}`,ph?`<a class="btn sm" target="_blank" rel="noopener" href="${waURL(ph,'')}">💬 واتساب ولي الأمر</a>`:'')},
+    ${m.ab.length?`<h3>أيام الغياب</h3><div class="small">${m.ab.map(d=>esc(dayName(d)+' '+hij(d))).join('، ')}</div>`:''}${m.lt.length?`<h3 style="margin-top:10px">أيام التأخر</h3><div class="small">${m.lt.map(x=>esc(dayName(x.dt)+' '+hij(x.dt))+(x.m>0?' <b>('+x.m+' د)</b>':'')).join('، ')}</div>`:''}`,ph?`<a class="btn sm" target="_blank" rel="noopener" href="${waURL(ph,parentMsg({student:n,classId:c,reason:m.ab.length&&m.lt.length?'متابعة الغياب والتأخر':m.ab.length?'متابعة الغياب':m.lt.length?'متابعة التأخر':''}))}">💬 رسالة لولي الأمر</a>`:'')},
   dutyPlanEd:()=>dutyPlanModal(),
   wuduPlanEd:()=>wuduPlanModal(),
   wuDay:el=>{UI.wuDay=+el.dataset.d;wuduPlanModal()},
@@ -1727,7 +1743,7 @@ const ACT={
   msgAdd:()=>{const dt=UI.ddate||todayISO();editForm('رسالة توعوية',[{k:'m',label:'نص الرسالة',t:'textarea',req:1}],{m:'ولي الأمر الكريم، الانتظام في الحضور المبكر أساس التفوق الدراسي. نشكر حرصكم على حضور أبنائكم قبل بدء الطابور الصباحي.'},o=>{const d=dayObj(dt);(d.messages=d.messages||[]).push(o.m);put('dis_days',dt,d)})},
   msgDel:el=>{const dt=UI.ddate||todayISO(),d=dayObj(dt);d.messages.splice(+el.dataset.i,1);put('dis_days',dt,d)},
   callAdd:()=>editForm('تسجيل اتصال',CALL_SCHEMA,{date:UI.ddate||todayISO()},o=>put('dis_calls',uid(),o)),
-  callFor:el=>editForm('تسجيل اتصال',CALL_SCHEMA,{date:todayISO(),student:el.dataset.n,classId:el.dataset.c,reason:el.dataset.r},o=>put('dis_calls',uid(),o)),
+  callFor:el=>editForm('تسجيل اتصال',CALL_SCHEMA,{date:todayISO(),student:el.dataset.n,classId:el.dataset.c,reason:el.dataset.r,phone:(vals('dis_students').find(r=>nameKey(r.name)===nameKey(el.dataset.n))||{}).phone||''},o=>put('dis_calls',uid(),o)),
   callEdit:el=>editForm('تحديث الاتصال',CALL_SCHEMA,D.dis_calls[el.dataset.id],o=>put('dis_calls',el.dataset.id,o)),
   callDel:async el=>{if(await confirmBox('حذف الاتصال؟'))del('dis_calls',el.dataset.id)},
   clsAdd:()=>editForm('إضافة فصل',CLS_SCHEMA,{},o=>put('dis_classes',uid(),o)),
