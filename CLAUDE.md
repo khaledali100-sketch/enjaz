@@ -100,7 +100,7 @@ avoid tables/code blocks in replies to him.
   students of the chosen classes missing from the file; manual «نقل طالب» in the class list modal.
 - Parent WhatsApp messages (route `msgs`, perm `msgs` per-user only, PERM_ONLY): `parents` {name,phone,
   grp,list} imported from xlsx in-browser (`readXlsx`, DecompressionStream) or csv; `pmsgs` log; send one
-  or «إرسال للجميع» queue (wa.me can't auto-send). Rules restrict both collections to principal + mods msgs.
+  or «إرسال للجميع» queue (wa.me can't auto-send). Rules: parents = principal + mods msgs; `pmsgs` = one doc per recipient {at,name,phone,grp,list,tpl,text,by} written in `pmOpen`, read by principal only (others create-only; web boot skips it for non-principals); «📋 سجل الإرسال» → `pmLogModal` groups by day+template+list with search.
 - Day closing (route `close`, coll `day_close` doc per date {items:{key:{done,by,at,note}}}): 8 fixed
   `CLOSE_ITEMS`, Sun–Thu only (`isSchoolDay`). Groups st = وكيل شؤون الطلاب + الموجه الطلابي (title or counselor role), sf = منسق الأمن والسلامة
   (matched by staff title / safety role, `amInGrp`); principal or per-user mod `close` can close all.

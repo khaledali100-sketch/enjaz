@@ -63,8 +63,10 @@ service cloud.firestore {
     match /parents/{id} {
       allow read, write: if principal() || (active() && profile().get('mods', []).hasAny(['msgs']));
     }
+    // سجل الإرسال: يقرؤه المدير فقط، ويُسجَّل فيه كل من أرسل (دون أن يقرأه).
     match /pmsgs/{id} {
-      allow read, write: if principal() || (active() && profile().get('mods', []).hasAny(['msgs']));
+      allow read, update, delete: if principal();
+      allow create: if principal() || (active() && profile().get('mods', []).hasAny(['msgs']));
     }
 
     // الزيارات الصفية: المدير والإداري والوكيل (sup_view) والمشرفون ومن أُعطي صلاحية «الإشراف» فقط (لا تظهر للمعلمين).
