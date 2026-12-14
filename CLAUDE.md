@@ -98,6 +98,7 @@ avoid tables/code blocks in replies to him.
   per-student absence days, late count, minutes, categories (stats keyed by `nameKey`, class = current
   roster `curCid`). Re-import moves existing students (by nameKey) to the new class; «تحديث كامل» deletes
   students of the chosen classes missing from the file; manual «نقل طالب» in the class list modal.
+- Uniform/phone violations (in the morning roster, no separate tab): `dis_days.classes[cid]` `uniNames`/`uni` (مخالفة الزي السعودي) and `mobNames`/`mob` (مخالفة الجوال); roster toggles `rsV` (data-u/data-m), day-table columns + KPIs, `stuStats` uv/mv arrays (student record columns/sorts, stuOne lists + 👔/📱 parent messages), call reasons + `parentMsg` wording.
 - Parent WhatsApp messages (route `msgs`, perm `msgs` per-user only, PERM_ONLY): `parents` {name,phone,
   grp,list} imported from xlsx in-browser (`readXlsx`, DecompressionStream) or csv; `pmsgs` log; send one
   or «إرسال للجميع» queue (wa.me can't auto-send). Rules: parents = principal + mods msgs; `pmsgs` = one doc per recipient {at,name,phone,grp,list,tpl,text,by} written in `pmOpen`, read by principal only (others create-only; web boot skips it for non-principals); «📋 سجل الإرسال» → `pmLogModal` groups by day+template+list with search.
