@@ -43,6 +43,7 @@ avoid tables/code blocks in replies to him.
   programs) and `TREES.pip` (domain → standards → indicators → suggestions → actions →
   programs; legacy programs may sit on suggestions). Helpers: `getNode`, `walkProgs`,
   `addNode`, `addProg`, `moveNode`, `moveProg`.
+- Plan import/export of programs+evidence: `pxSources(kind)` (ach = tachieve items, circ = circulars, prog = allItems minus plans/circulars/sup) → normalized {key,name,owner,from,to,status,level,evidence,sub}; plan node «📥 استيراد» (`pxImport`, multi-select, tabs, search, marks already-imported) and source-side «📤» (`pxBtn` on achievement items, circulars, and `PX_COLLS` tables via tableView) → `pxExport` cascading selects (domain → levels to the last) → `pxAdd` pushes `pxProg` {…, evidence copied, src:{key,kind,label}} (circ also sets `circ`); `pxWhere(key)` lists where it was exported. Needs can('op')/can('pip').
 - Generic tables: `TABLES[key]` {coll, mod, schema, cols, sort, defaults, beforeSave}
   rendered by `tableView`; forms by `editForm(schema)`; field types in `fld()`
   (date fields accept typed Hijri/Gregorian via `parseTyped` + `h2g`).
