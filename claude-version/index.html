@@ -284,10 +284,23 @@ function writeDoc(c,id,obj){
   if(MODE==='db'){const k=c+'/'+id;chains[k]=(chains[k]||Promise.resolve()).then(()=>DB.collection(c).doc(id).set(obj)).catch(dbErr);}
   else lsSave();
 }
-function put(c,id,obj){const prev=D[c][id];obj=clone(obj);obj.id=id;D[c][id]=obj;writeDoc(c,id,obj);logOp(prev?'edit':'add',c,id,obj,prev);scheduleRender();}
+/* ============ التراجع ============ */
+const UNDO=[];let UNDOING=false;const UNDO_SKIP=new Set(['oplog','pmsgs','meta','users','logins']);
+function undoRec(c,id,prev){if(UNDOING||UNDO_SKIP.has(c)||!ME)return;const now=Date.now();let e=UNDO[UNDO.length-1];
+  if(!e||now-e.at>1500){e={at:now,items:[]};UNDO.push(e);if(UNDO.length>30)UNDO.shift()}e.at=now;
+  if(!e.items.some(x=>x.c===c&&x.id===id))e.items.push({c,id,prev:prev?clone(prev):null,had:!!prev});setTimeout(undoUI,0)}
+function undoLabel(e){const it=e.items[0],n=e.items.length,sec=(typeof SECT!=='undefined'&&SECT[it.c])||it.c,cur=D[it.c]&&D[it.c][it.id];
+  const what=!it.had?'إضافة':!cur?'حذف':'تعديل';return `${what} في «${sec}»${n>1?' (+'+(n-1)+')':''}`}
+function undoUI(){let b=document.getElementById('undoBtn');if(!UNDO.length){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='undoBtn';b.dataset.act='undo';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;background:#1b2a27;color:#fff;border:0;border-radius:24px;padding:10px 16px;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';document.body.appendChild(b)}
+  const e=UNDO[UNDO.length-1];b.title='تراجع عن: '+undoLabel(e);b.textContent='↶ تراجع'+(UNDO.length>1?' ('+UNDO.length+')':'')}
+function undoLast(){const e=UNDO.pop();if(!e){undoUI();return}const lab=undoLabel(e);UNDOING=true;
+  try{e.items.slice().reverse().forEach(x=>{if(x.prev)put(x.c,x.id,x.prev);else if(D[x.c]&&D[x.c][x.id]){if(ME!=='principal'&&!/^(dis_days|duty_days|day_close)$/.test(x.c)){toast('الحذف من صلاحيات المدير');return}del(x.c,x.id)}})}finally{UNDOING=false}
+  undoUI();toast('↶ تم التراجع عن: '+lab)}
+function put(c,id,obj){const prev=D[c][id];undoRec(c,id,prev);obj=clone(obj);obj.id=id;D[c][id]=obj;writeDoc(c,id,obj);logOp(prev?'edit':'add',c,id,obj,prev);scheduleRender();}
 const qPrev={};
-function putQuiet(c,id,obj,delay){const k=c+'/'+id;if(!(k in qPrev))qPrev[k]=D[c][id]?clone(D[c][id]):null;obj=clone(obj);obj.id=id;D[c][id]=obj;clearTimeout(timers[k]);timers[k]=setTimeout(()=>{writeDoc(c,id,D[c][id]);logOp(qPrev[k]?'edit':'add',c,id,D[c][id],qPrev[k]);delete qPrev[k]},delay||700);}
-function del(c,id){logOp('del',c,id,null,D[c][id]);delete D[c][id];if(MODE==='db'){DB.collection(c).doc(id).delete().catch(dbErr)}else lsSave();scheduleRender();}
+function putQuiet(c,id,obj,delay){const k=c+'/'+id;undoRec(c,id,D[c][id]);if(!(k in qPrev))qPrev[k]=D[c][id]?clone(D[c][id]):null;obj=clone(obj);obj.id=id;D[c][id]=obj;clearTimeout(timers[k]);timers[k]=setTimeout(()=>{writeDoc(c,id,D[c][id]);logOp(qPrev[k]?'edit':'add',c,id,D[c][id],qPrev[k]);delete qPrev[k]},delay||700);}
+function del(c,id){undoRec(c,id,D[c][id]);logOp('del',c,id,null,D[c][id]);delete D[c][id];if(MODE==='db'){DB.collection(c).doc(id).delete().catch(dbErr)}else lsSave();scheduleRender();}
 function mutate(c,id,fn){const o=clone(D[c][id]);fn(o);put(c,id,o)}
 function dbErr(e){console.warn(e);const c=e&&e.code;if(c==='invalid_argument')toast('ليست لديك صلاحية الحفظ في هذه الصفحة، أو البيانات غير صالحة');else if(c==='quota_exceeded')toast('امتلأت سعة التخزين؛ احذف بعض السجلات أو المرفقات');else toast('تعذّر الحفظ، حاول مرة أخرى');setDot('err')}
 async function putFile(id,obj){if(MODE==='db')return DB.collection('files').doc(id).set(obj);if(!lsSet('enjaz_f_'+id,JSON.stringify(obj)))throw new Error('full')}
@@ -624,7 +637,7 @@ function nodeHTML(T,dom,node,depth,path,ed){
 function domainHTML(T,d,ed){
   const open=UI.open[d.id],st=progStats(T,d);
   return `<div class="acc ${open?'open':''}"><div class="acc-h" data-act="tog" data-id="${d.id}"><span class="chev">◂</span><span class="t">المجال: ${esc(d.name)}</span><span class="small muted">${st.n} برنامج</span><span class="lvl small" style="width:120px"><span class="bar"><i style="width:${st.pct}%"></i></span>${st.pct}%</span></div>
-  ${open?`<div class="acc-b">${ed?`<div class="row" style="justify-content:flex-end"><button class="btn sm line" data-act="dEdit" data-t="${T.k}" data-d="${d.id}">✎ تعديل المجال</button><button class="btn sm line" data-act="dDel" data-t="${T.k}" data-d="${d.id}">🗑 حذف المجال</button></div>`:''}
+  ${open?`<div class="acc-b">${ed?`<div class="row" style="justify-content:flex-end"><button class="btn sm line" data-act="dMove" data-t="${T.k}" data-d="${d.id}">⇄ نقل المجال</button><button class="btn sm line" data-act="dEdit" data-t="${T.k}" data-d="${d.id}">✎ تعديل المجال</button><button class="btn sm line" data-act="dDel" data-t="${T.k}" data-d="${d.id}">🗑 حذف المجال</button></div>`:''}
   ${(d[T.levels[0].key]||[]).map(ch=>nodeHTML(T,d,ch,0,[ch.id],ed)).join('')||'<p class="muted small">لا توجد عناصر بعد.</p>'}
   ${ed?`<button class="btn sm ghost" data-act="tAdd" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="0">+ إضافة ${T.levels[0].label}</button>`:''}</div>`:''}</div>`;
 }
@@ -1547,6 +1560,11 @@ function moveModal(title,what,cur,targets,onPick){
   `<button class="btn" data-act="mvGo">نقل</button><button class="btn line" data-act="mClose">إلغاء</button>`,
   {targets,onPick,mount:()=>{const q=$('#mvQ'),sel=$('#mvSel');q.addEventListener('input',()=>{const v=normAr(q.value.trim());[...sel.options].forEach(o=>{o.hidden=!!v&&!normAr(o.textContent).includes(v)})})}});
 }
+function domMove(T,dId){const d=D[T.coll][dId];if(!d)return;const others=sortO(vals(T.coll)).filter(x=>x.id!==dId),key=T.levels[0].key,n=(d[key]||[]).length;
+  openModal('نقل المجال',`<div class="owner-card"><b>المجال: ${esc(d.name)}</b><div class="small muted">${n} ${esc(T.levels[0].label)} بكل ما تحتها من عناصر وبرامج وشواهد</div></div>
+  <h3>١) تغيير ترتيبه بين المجالات</h3><div class="fld"><select id="dmPos" class="inp"><option value="">في آخر المجالات</option>${others.map(x=>`<option value="${x.id}">قبل: ${esc(x.name)}</option>`).join('')}</select></div><button class="btn sm" data-act="dmOrder" data-t="${T.k}" data-d="${dId}">تطبيق الترتيب</button>
+  <h3 style="margin-top:16px">٢) نقل محتواه إلى مجال آخر</h3><p class="small muted">ينتقل كل ${esc(T.levels[0].label)} مع ما تحته من أهداف وبرامج وشواهد إلى المجال الذي تختاره.</p><div class="fld"><select id="dmTo" class="inp"><option value="">— اختر المجال —</option>${others.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><label class="chk small"><input type="checkbox" id="dmRm" checked> حذف هذا المجال بعد نقل محتواه</label><div style="margin-top:6px"><button class="btn sm" data-act="dmMerge" data-t="${T.k}" data-d="${dId}" ${others.length?'':'disabled'}>نقل المحتوى</button></div>
+  <p class="small muted" style="margin-top:12px">ولنقل ${esc(T.levels[0].label)} واحد أو هدف أو ${esc(T.progLabel)} بعينه استخدم زر ⇄ بجانبه. ويمكنك التراجع بزر «↶ تراجع» أسفل الشاشة.</p>`,'<button class="btn line" data-act="mClose">إغلاق</button>')}
 function moveNode(T,dId,pth){
   const l=pth.length-1,lv=T.levels[l],node=getNode(D[T.coll][dId],T,pth);if(!node)return;
   const cur=pth.slice(0,-1),targets=targetsAt(T,l-1).filter(t=>!(t.d===dId&&samePath(t.path,cur)));
@@ -1677,6 +1695,7 @@ const ACT={
   metaEdit:()=>editForm('الإطار العام للخطة التشغيلية',[{k:'year',label:'العام الدراسي',ph:'مثال: 1448هـ'},{k:'vision',label:'الرؤية',t:'textarea'},{k:'mission',label:'الرسالة',t:'textarea'},{k:'goals',label:'الأهداف (هدف في كل سطر)',t:'lines'},{k:'values',label:'القيم (قيمة في كل سطر)',t:'lines'}],D.op_meta.main,o=>put('op_meta','main',o)),
   dAdd:el=>{const T=TK(el);editForm('مجال جديد',[{k:'name',label:'اسم المجال',req:1,full:1,ph:'مثال: التحصيل الدراسي'}],{},o=>{const id=uid();o.id=id;o.order=Date.now();put(T.coll,id,o);UI.open[id]=true})},
   dEdit:el=>{const T=TK(el);editForm('تعديل المجال',[{k:'name',label:'اسم المجال',req:1,full:1}],D[T.coll][el.dataset.d],o=>put(T.coll,el.dataset.d,o))},
+  dMove:el=>domMove(TK(el),el.dataset.d),
   dDel:async el=>{const T=TK(el);if(await confirmBox('حذف المجال وكل ما تحته؟'))del(T.coll,el.dataset.d)},
   tAdd:el=>addNode(TK(el),el.dataset.d,path(el),+el.dataset.l),
   tpAdd:()=>{const cid=UI.club,c=D.clubs[cid],first=!clubTeachers(c).length;
@@ -1741,6 +1760,10 @@ const ACT={
   pxExp:el=>{UI.pxE=null;pxExport(el.dataset.k)},
   pxT:el=>{if(!UI.pxE)return;UI.pxE.t=el.dataset.v;UI.pxE.d='';UI.pxE.path=[];pxExport(UI.pxE.key)},
   pxEGo:()=>{const E=UI.pxE,T=TREES[E.t],s=pxFind(E.key);if(!s||!E.d||E.path.length!==T.levels.length)return;pxAdd(T,E.d,E.path,[s]);closeModal();toast('صُدِّر إلى '+(E.t==='op'?'الخطة التشغيلية':'خطة التحسين')+' مع شواهده ✔')},
+  undo:()=>undoLast(),
+  dmOrder:el=>{const T=TREES[el.dataset.t],d=el.dataset.d,before=$('#dmPos').value,doms=sortO(vals(T.coll)).filter(x=>x.id!==d),i=before?doms.findIndex(x=>x.id===before):doms.length;doms.splice(i,0,D[T.coll][d]);doms.forEach((x,k)=>{if(x.order!==k+1)mutate(T.coll,x.id,o=>{o.order=k+1})});closeModal();toast('تم تغيير ترتيب المجال ✔')},
+  dmMerge:async el=>{const T=TREES[el.dataset.t],d=el.dataset.d,t=$('#dmTo').value;if(!t){toast('اختر المجال');return}const src=D[T.coll][d],key=T.levels[0].key,n=(src[key]||[]).length;const rm=$('#dmRm').checked;
+    mutate(T.coll,t,o=>{o[key]=(o[key]||[]).concat(clone(src[key]||[]))});if(rm)del(T.coll,d);else mutate(T.coll,d,o=>{o[key]=[]});UI.open[t]=true;closeModal();toast('نُقل '+n+' '+T.levels[0].label+' بكل ما تحته ✔')},
   dutyPrint:()=>dutyPrintModal(),
   dpGo:el=>{framePrint(dpHtml(el.dataset.k).html)},
   dpDl:el=>{const x=dpHtml(el.dataset.k);saveFile(x.t+'.html',x.html,'text/html')},
@@ -2013,7 +2036,7 @@ SEEDS.push({id:'alaa-aw',run:()=>{const A=window.ENJAZ_AUTH;if(!A)return false;c
   us.forEach(u=>{const mods=[...new Set((u.mods||[]).concat(['aw']))],hide=(u.hide||[]).filter(h=>h!=='aware');A.updateUser(u.id,{mods,hide,canAdd:true}).catch(()=>{})});
   setTimeout(()=>openModal('وحدة الوعي الفكري',`<p>صار ${esc(us[0].name)} يضيف برامج «وحدة الوعي الفكري» ويعدّلها ويرفع شواهدها.</p>`,''),1900)}});
 function runSeeds(){if(ME!=='principal'||!D.settings||!D.settings.main)return;const done=S().seeds||[],todo=SEEDS.filter(x=>!done.includes(x.id));if(!todo.length)return;
-  const ok=todo.filter(x=>{try{return x.run()!==false}catch(e){console.warn('seed',x.id,e);return false}});if(!ok.length)return;const st=clone(S());st.seeds=done.concat(ok.map(x=>x.id));put('settings','main',st);render()}
+  UNDOING=true;try{const ok=todo.filter(x=>{try{return x.run()!==false}catch(e){console.warn('seed',x.id,e);return false}});if(!ok.length)return;const st=clone(S());st.seeds=done.concat(ok.map(x=>x.id));put('settings','main',st)}finally{UNDOING=false}render()}
 async function boot(){
   if(window.ENJAZ_WEB){await window.ENJAZ_READY;const pr=(window.ENJAZ_AUTH||{}).profile||{};ME=pr.role||null;ME_STAFF=pr.staffId||null}
   else try{ME=sessionStorage.getItem('enjaz_me')||null;if(ME&&ME.startsWith('staff:')){ME_STAFF=ME.slice(6);ME='staff'}}catch(e){}
