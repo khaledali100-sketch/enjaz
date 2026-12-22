@@ -214,6 +214,10 @@ tr.rg td{background:#e9f6ee}tr.rr td{background:#fcebe8}
 .tile.c-gray{background:#F4F2EC;border-color:#E2DFD5;color:#444441}.tile.c-gray .ic{color:#5F5E5A}
 .tile[class*="c-"]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.07)}
 body.np [data-act=inqDel],body.np [data-act=clsDel],body.np [data-act=msgDel],body.np [data-act=callDel],body.np [data-act=achTDel],body.np [data-act=achIDel],body.np [data-act=mDel],body.np [data-act=pDel],body.np [data-act=tDel],body.np [data-act=dDel],body.np [data-act=rDel],body.np [data-act=cycDel],body.np [data-act=tpDel],body.np [data-act=ttDel],body.np [data-act=clubDel],body.np [data-act=stDel],body.np [data-act=pListDel],body.np [data-act=parDel]{display:none!important}
+.dragh{cursor:grab;touch-action:none;user-select:none;display:inline-block;padding:2px 6px;margin-inline-end:4px;color:var(--mu,#789);font-size:16px;border-radius:6px;vertical-align:middle}.dragh:hover{background:#e6f2ef;color:#0e5a4b}
+body.dragging{user-select:none;cursor:grabbing}body.dragging *{cursor:grabbing!important}
+.drag-ghost{position:fixed;z-index:999;pointer-events:none;background:#0e5a4b;color:#fff;padding:6px 12px;border-radius:10px;font-size:13px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.drop-ok{outline:3px dashed #1e9e6a!important;outline-offset:2px;background:#e8f7ef!important}.drop-no{outline:2px dashed #d9534f;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -287,7 +291,7 @@ function writeDoc(c,id,obj){
 /* ============ التراجع ============ */
 const UNDO=[];let UNDOING=false;const UNDO_SKIP=new Set(['oplog','pmsgs','meta','users','logins']);
 function undoRec(c,id,prev){if(UNDOING||UNDO_SKIP.has(c)||!ME)return;const now=Date.now();let e=UNDO[UNDO.length-1];
-  if(!e||now-e.at>1500){e={at:now,items:[]};UNDO.push(e);if(UNDO.length>30)UNDO.shift()}e.at=now;
+  if(!e||e.done){const ne={at:now,items:[]};e=ne;UNDO.push(e);if(UNDO.length>30)UNDO.shift();setTimeout(()=>{ne.done=true},250)}e.at=now;
   if(!e.items.some(x=>x.c===c&&x.id===id))e.items.push({c,id,prev:prev?clone(prev):null,had:!!prev});setTimeout(undoUI,0)}
 function undoLabel(e){const it=e.items[0],n=e.items.length,sec=(typeof SECT!=='undefined'&&SECT[it.c])||it.c,cur=D[it.c]&&D[it.c][it.id];
   const what=!it.had?'إضافة':!cur?'حذف':'تعديل';return `${what} في «${sec}»${n>1?' (+'+(n-1)+')':''}`}
@@ -622,7 +626,7 @@ function progTable(T,dom,node,p,ed,noAdd){
   const add=ed&&!noAdd?`<button class="btn sm ghost" data-act="pAdd" data-t="${T.k}" data-d="${dom.id}" data-p="${p}">+ إضافة ${T.progLabel}</button><button class="btn sm ghost" data-act="pxImp" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="من إنجازات المعلمين أو التعاميم أو البرامج">📥 استيراد</button>`:'';
   if(!ps.length)return `<div class="muted small" style="margin:6px 0">لا توجد برامج بعد. ${add}</div>`;
   return `<div class="tw" style="margin:6px 0"><table><thead><tr><th>${T.progHead||'البرنامج'}</th><th>التنفيذ من – إلى</th>${T.place?'<th>المكان</th>':''}<th>المسؤول</th><th>التنفيذ</th><th>مستوى التنفيذ</th><th>الشواهد</th><th></th></tr></thead><tbody>
-  ${ps.map(x=>`<tr class="${rowCls(endOf(x,x.from,x.to||x.from))}"><td><b>${esc(x.name)}</b>${x.src&&x.src.kind!=='circ'?`<div><span class="tag" title="${esc(x.src.label||'')}">${x.src.kind==='ach'?'🏅 من إنجازات المعلمين':'📋 '+esc(String(x.src.label||'').split(' · ')[0])}</span></div>`:''}${x.circ?`<div><span class="tag" title="${esc(x.circ.title||'')}">📄 تعميم ${esc(x.circ.number||'')}</span></div>`:''}</td><td class="dt">${range(x.from,x.to)}</td>${T.place?`<td>${esc(x.place||'—')}</td>`:''}<td>${x.owner?`<button class="ib" data-act="pOwner" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">👤 ${esc(x.owner)}</button>`:'—'}</td><td>${stChip(x.status)}</td><td>${lvl(x.level)}</td><td>${evCount(x.evidence,`${T.k}|${dom.id}|${p}|${x.id}`)}</td><td style="white-space:nowrap">${!ed&&canExec(itemFromProg(T.k,dom.id,p,x))?`<button class="btn sm gold" data-act="pExec" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">✔ تحديث</button>`:''}${ed?`<button class="ib" data-act="pMove" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="نقل">⇄</button><button class="ib" data-act="pEdit" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="تعديل">✎</button><button class="ib" data-act="pDel" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="حذف">🗑</button>`:''}</td></tr>`).join('')}
+  ${ps.map(x=>`<tr class="${rowCls(endOf(x,x.from,x.to||x.from))}"><td>${ed?`<span class="dragh" data-drag="prog" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="اسحب لنقله">⠿</span>`:''}<b>${esc(x.name)}</b>${x.src&&x.src.kind!=='circ'?`<div><span class="tag" title="${esc(x.src.label||'')}">${x.src.kind==='ach'?'🏅 من إنجازات المعلمين':'📋 '+esc(String(x.src.label||'').split(' · ')[0])}</span></div>`:''}${x.circ?`<div><span class="tag" title="${esc(x.circ.title||'')}">📄 تعميم ${esc(x.circ.number||'')}</span></div>`:''}</td><td class="dt">${range(x.from,x.to)}</td>${T.place?`<td>${esc(x.place||'—')}</td>`:''}<td>${x.owner?`<button class="ib" data-act="pOwner" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">👤 ${esc(x.owner)}</button>`:'—'}</td><td>${stChip(x.status)}</td><td>${lvl(x.level)}</td><td>${evCount(x.evidence,`${T.k}|${dom.id}|${p}|${x.id}`)}</td><td style="white-space:nowrap">${!ed&&canExec(itemFromProg(T.k,dom.id,p,x))?`<button class="btn sm gold" data-act="pExec" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">✔ تحديث</button>`:''}${ed?`<button class="ib" data-act="pMove" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="نقل">⇄</button><button class="ib" data-act="pEdit" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="تعديل">✎</button><button class="ib" data-act="pDel" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="حذف">🗑</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>${add}`;
 }
 function nodeHTML(T,dom,node,depth,path,ed){
@@ -632,11 +636,12 @@ function nodeHTML(T,dom,node,depth,path,ed){
   const last=depth===T.levels.length-1;
   const kids=last?progTable(T,dom,node,p,ed):((node.programs||[]).length?progTable(T,dom,node,p,ed,true):'')+(node[T.levels[depth+1].key]||[]).map(ch=>nodeHTML(T,dom,ch,depth+1,path.concat(ch.id),ed)).join('')+(ed?`<button class="btn sm ghost" data-act="tAdd" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-l="${depth+1}">+ إضافة ${T.levels[depth+1].label}</button>`:'');
   const tools=ed?`<button class="ib" data-act="tMove" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="نقل">⇄</button><button class="ib" data-act="tEdit" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="تعديل">✎</button><button class="ib" data-act="tDel" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="حذف">🗑</button>`:'';
-  return `<div class="node d${depth}"><div class="node-h"><span class="lbl">${lv.label}:</span>${(lv.pre||[]).map(f=>node[f.k]?`<span class="code" title="${f.label}">${esc(node[f.k])}</span>`:'').join('')}<span class="tx">${esc(node.text)}</span>${extra}${tools}</div><div class="node-b">${kids}</div></div>`;
+  const dh=ed?`<span class="dragh" data-drag="node" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="اسحب لنقله">⠿</span>`:'';
+  return `<div class="node d${depth}"><div class="node-h" data-drop="1" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-l="${depth}">${dh}<span class="lbl">${lv.label}:</span>${(lv.pre||[]).map(f=>node[f.k]?`<span class="code" title="${f.label}">${esc(node[f.k])}</span>`:'').join('')}<span class="tx">${esc(node.text)}</span>${extra}${tools}</div><div class="node-b">${kids}</div></div>`;
 }
 function domainHTML(T,d,ed){
   const open=UI.open[d.id],st=progStats(T,d);
-  return `<div class="acc ${open?'open':''}"><div class="acc-h" data-act="tog" data-id="${d.id}"><span class="chev">◂</span><span class="t">المجال: ${esc(d.name)}</span><span class="small muted">${st.n} برنامج</span><span class="lvl small" style="width:120px"><span class="bar"><i style="width:${st.pct}%"></i></span>${st.pct}%</span></div>
+  return `<div class="acc ${open?'open':''}"><div class="acc-h" data-act="tog" data-id="${d.id}" data-drop="1" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="-1"><span class="chev">◂</span><span class="t">المجال: ${esc(d.name)}</span><span class="small muted">${st.n} برنامج</span><span class="lvl small" style="width:120px"><span class="bar"><i style="width:${st.pct}%"></i></span>${st.pct}%</span></div>
   ${open?`<div class="acc-b">${ed?`<div class="row" style="justify-content:flex-end"><button class="btn sm line" data-act="dMove" data-t="${T.k}" data-d="${d.id}">⇄ نقل المجال</button><button class="btn sm line" data-act="dEdit" data-t="${T.k}" data-d="${d.id}">✎ تعديل المجال</button><button class="btn sm line" data-act="dDel" data-t="${T.k}" data-d="${d.id}">🗑 حذف المجال</button></div>`:''}
   ${(d[T.levels[0].key]||[]).map(ch=>nodeHTML(T,d,ch,0,[ch.id],ed)).join('')||'<p class="muted small">لا توجد عناصر بعد.</p>'}
   ${ed?`<button class="btn sm ghost" data-act="tAdd" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="0">+ إضافة ${T.levels[0].label}</button>`:''}</div>`:''}</div>`;
@@ -1568,22 +1573,47 @@ function domMove(T,dId){const d=D[T.coll][dId];if(!d)return;const others=sortO(v
 function moveNode(T,dId,pth){
   const l=pth.length-1,lv=T.levels[l],node=getNode(D[T.coll][dId],T,pth);if(!node)return;
   const cur=pth.slice(0,-1),targets=targetsAt(T,l-1).filter(t=>!(t.d===dId&&samePath(t.path,cur)));
-  moveModal('نقل '+lv.label,lv.label+': '+nLab(node),locLabel(T,dId,cur)||D[T.coll][dId].name,targets,t=>{
+  moveModal('نقل '+lv.label,lv.label+': '+nLab(node),locLabel(T,dId,cur)||D[T.coll][dId].name,targets,t=>mvNodeTo(T,dId,pth,t));
+}
+function mvNodeTo(T,dId,pth,t){const l=pth.length-1,lv=T.levels[l],cur=pth.slice(0,-1);{
     const key=lv.key,src=clone(D[T.coll][dId]),par=l===0?src:getNode(src,T,cur),i=(par[key]||[]).findIndex(x=>x.id===pth[l]);if(i<0)return;const [nd]=par[key].splice(i,1);
     if(t.d===dId){const tp=t.path.length?getNode(src,T,t.path):src;(tp[key]=tp[key]||[]).push(nd);put(T.coll,dId,src)}
     else{const dst=clone(D[T.coll][t.d]),tp=t.path.length?getNode(dst,T,t.path):dst;(tp[key]=tp[key]||[]).push(nd);put(T.coll,t.d,dst);put(T.coll,dId,src);UI.open[t.d]=true}
-    toast('تم نقل '+lv.label+' ✔')});
+    toast('تم نقل '+lv.label+' ✔')}
 }
 function moveProg(T,dId,pth,x){
   const n=getNode(D[T.coll][dId],T,pth),pr=n&&(n.programs||[]).find(q=>q.id===x);if(!pr)return;
   const targets=targetsAt(T,T.levels.length-1).filter(t=>!(t.d===dId&&samePath(t.path,pth)));
-  moveModal('نقل '+T.progLabel,pr.name,locLabel(T,dId,pth),targets,t=>{
+  moveModal('نقل '+T.progLabel,pr.name,locLabel(T,dId,pth),targets,t=>mvProgTo(T,dId,pth,x,t));
+}
+function mvProgTo(T,dId,pth,x,t){{
     const src=clone(D[T.coll][dId]),sn=getNode(src,T,pth),i=sn.programs.findIndex(q=>q.id===x);if(i<0)return;const [pg]=sn.programs.splice(i,1);
     if(t.d===dId){const tn=getNode(src,T,t.path);(tn.programs=tn.programs||[]).push(pg);put(T.coll,dId,src)}
     else{const dst=clone(D[T.coll][t.d]),tn=getNode(dst,T,t.path);(tn.programs=tn.programs||[]).push(pg);put(T.coll,t.d,dst);put(T.coll,dId,src);UI.open[t.d]=true}
-    toast('تم نقل '+T.progLabel+' ✔')});
+    toast('تم نقل '+T.progLabel+' ✔')}
 }
 
+/* ============ السحب والإفلات في الخطط ============ */
+(function(){let S=null;const TH=8;
+  const clear=()=>document.querySelectorAll('.drop-ok,.drop-no').forEach(e=>e.classList.remove('drop-ok','drop-no'));
+  function valid(z){if(!S||!z)return false;const T=TREES[z.dataset.t];if(z.dataset.t!==S.t)return false;const l=+z.dataset.l,zp=z.dataset.p?z.dataset.p.split('.'):[];
+    if(S.kind==='node'){const sl=S.path.length-1;if(l!==sl-1)return false;return !(z.dataset.d===S.d&&zp.join('.')===S.path.slice(0,-1).join('.'))}
+    if(l!==T.levels.length-1)return false;return !(z.dataset.d===S.d&&zp.join('.')===S.path.join('.'))}
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest('.dragh');if(!h||e.button>0)return;e.preventDefault();
+    S={kind:h.dataset.drag,t:h.dataset.t,d:h.dataset.d,path:h.dataset.p?h.dataset.p.split('.'):[],x:h.dataset.x,x0:e.clientX,y0:e.clientY,on:false,el:h};try{h.setPointerCapture(e.pointerId)}catch(_){}});
+  document.addEventListener('pointermove',e=>{if(!S)return;if(!S.on){if(Math.hypot(e.clientX-S.x0,e.clientY-S.y0)<TH)return;S.on=true;
+      const T=TREES[S.t],dom=D[T.coll][S.d],lab=S.kind==='prog'?((getNode(dom,T,S.path).programs||[]).find(q=>q.id===S.x)||{}).name:nLab(getNode(dom,T,S.path)||{});
+      S.g=document.createElement('div');S.g.className='drag-ghost';S.g.textContent='⠿ '+(lab||'');document.body.appendChild(S.g);document.body.classList.add('dragging')}
+    e.preventDefault();S.g.style.left=(e.clientX+12)+'px';S.g.style.top=(e.clientY+12)+'px';
+    if(e.clientY<60)window.scrollBy(0,-14);else if(e.clientY>innerHeight-60)window.scrollBy(0,14);
+    S.g.style.display='none';const z=(document.elementFromPoint(e.clientX,e.clientY)||{}).closest?.('[data-drop]');S.g.style.display='';
+    clear();S.z=null;if(z){if(valid(z)){z.classList.add('drop-ok');S.z=z}else z.classList.add('drop-no')}},{passive:false});
+  const end=()=>{if(!S)return;const st=S;S=null;clear();document.body.classList.remove('dragging');if(st.g)st.g.remove();if(!st.on||!st.z)return;
+    const T=TREES[st.t],t={d:st.z.dataset.d,path:st.z.dataset.p?st.z.dataset.p.split('.'):[]};
+    if(st.kind==='node')mvNodeTo(T,st.d,st.path,t);else mvProgTo(T,st.d,st.path,st.x,t)};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(S){clear();document.body.classList.remove('dragging');if(S.g)S.g.remove();S=null}});
+  document.addEventListener('click',e=>{if(e.target.closest('.dragh')){e.stopPropagation();e.preventDefault()}},true);
+})();
 /* ============ الإدخال المتسلسل ============ */
 function parentText(T,dId,pth){if(!pth.length)return '';const n=getNode(D[T.coll][dId],T,pth);if(!n)return '';const lv=T.levels[pth.length-1];return lv.label+': '+(n.code?n.code+' – ':'')+String(n.text||'').slice(0,60)}
 function addNode(T,dId,pth,l){
