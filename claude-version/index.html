@@ -218,6 +218,7 @@ body.np [data-act=inqDel],body.np [data-act=clsDel],body.np [data-act=msgDel],bo
 body.dragging{user-select:none;cursor:grabbing}body.dragging *{cursor:grabbing!important}
 .drag-ghost{position:fixed;z-index:999;pointer-events:none;background:#0e5a4b;color:#fff;padding:6px 12px;border-radius:10px;font-size:13px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .drop-ok{outline:3px dashed #1e9e6a!important;outline-offset:2px;background:#e8f7ef!important}.drop-no{outline:2px dashed #d9534f;outline-offset:2px}
+@keyframes hlf{0%,100%{background:#fff6cf}50%{background:#ffe27a}}.hl-flash td{animation:hlf 1s ease 3}
 </style>
 </head>
 <body>
@@ -626,7 +627,7 @@ function progTable(T,dom,node,p,ed,noAdd){
   const add=ed&&!noAdd?`<button class="btn sm ghost" data-act="pAdd" data-t="${T.k}" data-d="${dom.id}" data-p="${p}">+ إضافة ${T.progLabel}</button><button class="btn sm ghost" data-act="pxImp" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" title="من إنجازات المعلمين أو التعاميم أو البرامج">📥 استيراد</button>`:'';
   if(!ps.length)return `<div class="muted small" style="margin:6px 0">لا توجد برامج بعد. ${add}</div>`;
   return `<div class="tw" style="margin:6px 0"><table><thead><tr><th>${T.progHead||'البرنامج'}</th><th>التنفيذ من – إلى</th>${T.place?'<th>المكان</th>':''}<th>المسؤول</th><th>التنفيذ</th><th>مستوى التنفيذ</th><th>الشواهد</th><th></th></tr></thead><tbody>
-  ${ps.map(x=>`<tr class="${rowCls(endOf(x,x.from,x.to||x.from))}"><td>${ed?`<span class="dragh" data-drag="prog" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="اسحب لنقله">⠿</span>`:''}<b>${esc(x.name)}</b>${x.src&&x.src.kind!=='circ'?`<div><span class="tag" title="${esc(x.src.label||'')}">${x.src.kind==='ach'?'🏅 من إنجازات المعلمين':'📋 '+esc(String(x.src.label||'').split(' · ')[0])}</span></div>`:''}${x.circ?`<div><span class="tag" title="${esc(x.circ.title||'')}">📄 تعميم ${esc(x.circ.number||'')}</span></div>`:''}</td><td class="dt">${range(x.from,x.to)}</td>${T.place?`<td>${esc(x.place||'—')}</td>`:''}<td>${x.owner?`<button class="ib" data-act="pOwner" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">👤 ${esc(x.owner)}</button>`:'—'}</td><td>${stChip(x.status)}</td><td>${lvl(x.level)}</td><td>${evCount(x.evidence,`${T.k}|${dom.id}|${p}|${x.id}`)}</td><td style="white-space:nowrap">${!ed&&canExec(itemFromProg(T.k,dom.id,p,x))?`<button class="btn sm gold" data-act="pExec" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">✔ تحديث</button>`:''}${ed?`<button class="ib" data-act="pMove" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="نقل">⇄</button><button class="ib" data-act="pEdit" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="تعديل">✎</button><button class="ib" data-act="pDel" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="حذف">🗑</button>`:''}</td></tr>`).join('')}
+  ${ps.map(x=>`<tr id="pr-${x.id}" class="${rowCls(endOf(x,x.from,x.to||x.from))}${UI.hl===x.id?' hl-flash':''}"><td>${ed?`<span class="dragh" data-drag="prog" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="اسحب لنقله">⠿</span>`:''}<b>${esc(x.name)}</b>${x.src&&x.src.kind!=='circ'?`<div><span class="tag" title="${esc(x.src.label||'')}">${x.src.kind==='ach'?'🏅 من إنجازات المعلمين':'📋 '+esc(String(x.src.label||'').split(' · ')[0])}</span></div>`:''}${x.circ?`<div><span class="tag" title="${esc(x.circ.title||'')}">📄 تعميم ${esc(x.circ.number||'')}</span></div>`:''}</td><td class="dt">${range(x.from,x.to)}</td>${T.place?`<td>${esc(x.place||'—')}</td>`:''}<td>${x.owner?`<button class="ib" data-act="pOwner" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">👤 ${esc(x.owner)}</button>`:'—'}</td><td>${stChip(x.status)}</td><td>${lvl(x.level)}</td><td>${evCount(x.evidence,`${T.k}|${dom.id}|${p}|${x.id}`)}</td><td style="white-space:nowrap">${!ed&&canExec(itemFromProg(T.k,dom.id,p,x))?`<button class="btn sm gold" data-act="pExec" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}">✔ تحديث</button>`:''}${ed?`<button class="ib" data-act="pMove" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="نقل">⇄</button><button class="ib" data-act="pEdit" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="تعديل">✎</button><button class="ib" data-act="pDel" data-t="${T.k}" data-d="${dom.id}" data-p="${p}" data-x="${x.id}" title="حذف">🗑</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>${add}`;
 }
 function nodeHTML(T,dom,node,depth,path,ed){
@@ -649,6 +650,14 @@ function domainHTML(T,d,ed){
 function planKpis(T){let n=0,done=0,no=0,lv=0,lc=0,eg=0,er=0;vals(T.coll).forEach(d=>walkProgs(T,d,0,p=>{n++;const e=endOf(p,p.from,p.to||p.from);if(e){e.ok?eg++:er++}if(p.status==='نفذ')done++;if(p.status==='لم ينفذ')no++;if(p.level!==''&&p.level!=null){lv+=+p.level;lc++}},[]));
   return `<div class="kpis"><div class="kpi"><small>المجالات</small><b>${vals(T.coll).length}</b></div><div class="kpi"><small>البرامج</small><b>${n}</b></div><div class="kpi o"><small>نُفّذ</small><b>${done}</b></div><div class="kpi r"><small>لم يُنفّذ</small><b>${no}</b></div><div class="kpi g"><small>نسبة الإنجاز</small><b>${n?Math.round(done/n*100):0}%</b></div><div class="kpi"><small>متوسط مستوى التنفيذ</small><b>${lc?lvlName(lv/lc):'—'}</b></div><div class="kpi o"><small>منتهية مكتملة</small><b>${eg}</b></div><div class="kpi r"><small>منتهية غير مكتملة</small><b>${er}</b></div></div>${LEGEND}`}
 const LEGEND=`<div class="legend"><span><i style="background:#cdebd8"></i>منتهٍ: نُفّذ وأُرفقت الشواهد</span><span><i style="background:#f6cdc7"></i>منتهٍ: لم يحدد التنفيذ أو لم يُنفّذ أو بلا شواهد</span></div>`;
+/* ============ البحث في برامج الخطة ============ */
+function planHits(T,q){q=normAr(q.trim());if(!q)return [];const out=[];sortO(vals(T.coll)).forEach(d=>walkProgs(T,d,0,(p,tr,ch,ids)=>{if(normAr(p.name||'').includes(q)||normAr(p.owner||'').includes(q))out.push({p,d:d.id,path:ids})},[]));return out}
+function planSearchRes(T){const q=(UI.pq||{})[T.k]||'';if(!q.trim())return '';const H=planHits(T,q);
+  return `<div class="small muted" style="margin:6px 0">${H.length?'عدد النتائج: '+H.length:'لا توجد برامج بهذا العنوان'}</div>`+H.slice(0,60).map(h=>`<div class="item" style="cursor:default"><div class="row" style="gap:6px"><b style="flex:1">${esc(h.p.name)}</b>${stChip(h.p.status)}</div>
+    <div class="small muted">${range(h.p.from,h.p.to)}${h.p.owner?' · 👤 '+esc(h.p.owner):''} · 📎 ${(h.p.evidence||[]).length}</div><div class="small" style="margin-top:3px">📍 ${esc(locLabel(T,h.d,h.path))}</div>
+    <div style="margin-top:6px"><button class="btn sm" data-act="pqGo" data-t="${T.k}" data-d="${h.d}" data-x="${h.p.id}">عرضه في الخطة</button></div></div>`).join('')}
+function planSearch(T){return `<div class="card" style="padding:10px 12px"><div class="row" style="gap:6px"><input class="inp" id="pq-${T.k}" data-t="${T.k}" placeholder="🔎 ابحث بعنوان البرنامج أو اسم المسؤول…" value="${esc((UI.pq||{})[T.k]||'')}" style="flex:1">${(UI.pq||{})[T.k]?`<button class="btn sm line" data-act="pqClr" data-t="${T.k}">✖</button>`:''}</div><div id="pqRes-${T.k}" class="list">${planSearchRes(T)}</div></div>`}
+document.addEventListener('input',e=>{const i=e.target;if(!i.id||!/^pq-(op|pip)$/.test(i.id))return;const T=TREES[i.dataset.t];(UI.pq=UI.pq||{})[T.k]=i.value;const r=document.getElementById('pqRes-'+T.k);if(r)r.innerHTML=planSearchRes(T)});
 function vOp(){
   const T=TREES.op,ed=can('op'),m=D.op_meta.main||{};
   const li=a=>(a&&a.length)?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span class="muted small">لم تُضف بعد</span>';
@@ -657,13 +666,13 @@ function vOp(){
   <div class="meta-grid"><div class="meta-box"><h4>الرؤية</h4>${m.vision?esc(m.vision):'<span class="muted small">لم تُضف بعد</span>'}</div><div class="meta-box"><h4>الرسالة</h4>${m.mission?esc(m.mission):'<span class="muted small">لم تُضف بعد</span>'}</div>
   <div class="meta-box"><h4>الأهداف</h4>${li(m.goals)}</div><div class="meta-box"><h4>القيم</h4>${li(m.values)}</div></div></section>`+
   `<p class="muted small">الهيكل: المجال ← الهدف الاستراتيجي العام ← الهدف التفصيلي ← البرامج</p>`+
-  planKpis(T)+(sortO(vals(T.coll)).map(d=>domainHTML(T,d,ed)).join('')||`<div class="card empty">لا توجد مجالات بعد${ed?' – ابدأ بإضافة مجال':''}</div>`);
+  planKpis(T)+planSearch(T)+(sortO(vals(T.coll)).map(d=>domainHTML(T,d,ed)).join('')||`<div class="card empty">لا توجد مجالات بعد${ed?' – ابدأ بإضافة مجال':''}</div>`);
 }
 function vPip(){
   const T=TREES.pip,ed=can('pip');
   return head('خطة تحسين الأداء المدرسي',ed?`<button class="btn" data-act="dAdd" data-t="pip">+ مجال</button>`:'')+roNote('pip')+
   `<p class="muted small" style="margin-top:-6px">الهيكل: المجال ← المعيار ← المؤشر (الرمز والدرجة والمستوى) ← مقترح التطوير ← إجراءات التحسين ← أساليب التنفيذ (البرامج). بعد إدخال المؤشر تظهر لك الخطوات التالية تلقائياً.</p>`+
-  planKpis(T)+(sortO(vals(T.coll)).map(d=>domainHTML(T,d,ed)).join('')||`<div class="card empty">لا توجد مجالات بعد${ed?' – ابدأ بإضافة مجال':''}</div>`);
+  planKpis(T)+planSearch(T)+(sortO(vals(T.coll)).map(d=>domainHTML(T,d,ed)).join('')||`<div class="card empty">لا توجد مجالات بعد${ed?' – ابدأ بإضافة مجال':''}</div>`);
 }
 
 /* ============ جداول عامة ============ */
@@ -1794,6 +1803,8 @@ const ACT={
   dmOrder:el=>{const T=TREES[el.dataset.t],d=el.dataset.d,before=$('#dmPos').value,doms=sortO(vals(T.coll)).filter(x=>x.id!==d),i=before?doms.findIndex(x=>x.id===before):doms.length;doms.splice(i,0,D[T.coll][d]);doms.forEach((x,k)=>{if(x.order!==k+1)mutate(T.coll,x.id,o=>{o.order=k+1})});closeModal();toast('تم تغيير ترتيب المجال ✔')},
   dmMerge:async el=>{const T=TREES[el.dataset.t],d=el.dataset.d,t=$('#dmTo').value;if(!t){toast('اختر المجال');return}const src=D[T.coll][d],key=T.levels[0].key,n=(src[key]||[]).length;const rm=$('#dmRm').checked;
     mutate(T.coll,t,o=>{o[key]=(o[key]||[]).concat(clone(src[key]||[]))});if(rm)del(T.coll,d);else mutate(T.coll,d,o=>{o[key]=[]});UI.open[t]=true;closeModal();toast('نُقل '+n+' '+T.levels[0].label+' بكل ما تحته ✔')},
+  pqClr:el=>{(UI.pq=UI.pq||{})[el.dataset.t]='';render()},
+  pqGo:el=>{UI.open[el.dataset.d]=true;UI.hl=el.dataset.x;(UI.pq=UI.pq||{})[el.dataset.t]='';render();setTimeout(()=>{const r=document.getElementById('pr-'+el.dataset.x);if(r)r.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{UI.hl=null;document.querySelectorAll('.hl-flash').forEach(x=>x.classList.remove('hl-flash'))},4000)},80)},
   dutyPrint:()=>dutyPrintModal(),
   dpGo:el=>{framePrint(dpHtml(el.dataset.k).html)},
   dpDl:el=>{const x=dpHtml(el.dataset.k);saveFile(x.t+'.html',x.html,'text/html')},
