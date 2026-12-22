@@ -217,7 +217,7 @@ body.np [data-act=inqDel],body.np [data-act=clsDel],body.np [data-act=msgDel],bo
 .dragh{cursor:grab;touch-action:none;user-select:none;display:inline-block;padding:2px 6px;margin-inline-end:4px;color:var(--mu,#789);font-size:16px;border-radius:6px;vertical-align:middle}.dragh:hover{background:#e6f2ef;color:#0e5a4b}
 body.dragging{user-select:none;cursor:grabbing}body.dragging *{cursor:grabbing!important}
 .drag-ghost{position:fixed;z-index:999;pointer-events:none;background:#0e5a4b;color:#fff;padding:6px 12px;border-radius:10px;font-size:13px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.drop-ok{outline:3px dashed #1e9e6a!important;outline-offset:2px;background:#e8f7ef!important}.drop-no{outline:2px dashed #d9534f;outline-offset:2px}
+.drop-bef{box-shadow:0 -4px 0 #1e9e6a!important}.drop-aft{box-shadow:0 4px 0 #1e9e6a!important}.drop-ok{outline:3px dashed #1e9e6a!important;outline-offset:2px;background:#e8f7ef!important}.drop-no{outline:2px dashed #d9534f;outline-offset:2px}
 @keyframes hlf{0%,100%{background:#fff6cf}50%{background:#ffe27a}}.hl-flash td{animation:hlf 1s ease 3}
 </style>
 </head>
@@ -644,7 +644,7 @@ function nodeHTML(T,dom,node,depth,path,ed){
 }
 function domainHTML(T,d,ed){
   const open=UI.open[d.id],st=progStats(T,d);
-  return `<div class="acc ${open?'open':''}"><div class="acc-h" data-act="tog" data-id="${d.id}" data-drop="1" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="-1"><span class="chev">◂</span><span class="t">المجال: ${esc(d.name)}</span><span class="small muted">${st.n} برنامج</span><span class="lvl small" style="width:120px"><span class="bar"><i style="width:${st.pct}%"></i></span>${st.pct}%</span></div>
+  return `<div class="acc ${open?'open':''}"><div class="acc-h" data-act="tog" data-id="${d.id}" data-drop="1" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="-1">${ed?`<span class="dragh" data-drag="dom" data-t="${T.k}" data-d="${d.id}" data-p="" title="اسحب لتغيير ترتيب المجال">⠿</span>`:''}<span class="chev">◂</span><span class="t">المجال: ${esc(d.name)}</span><span class="small muted">${st.n} برنامج</span><span class="lvl small" style="width:120px"><span class="bar"><i style="width:${st.pct}%"></i></span>${st.pct}%</span></div>
   ${open?`<div class="acc-b">${ed?`<div class="row" style="justify-content:flex-end"><button class="btn sm line" data-act="dMove" data-t="${T.k}" data-d="${d.id}">⇄ نقل المجال</button><button class="btn sm line" data-act="dEdit" data-t="${T.k}" data-d="${d.id}">✎ تعديل المجال</button><button class="btn sm line" data-act="dDel" data-t="${T.k}" data-d="${d.id}">🗑 حذف المجال</button></div>`:''}
   ${(d[T.levels[0].key]||[]).map(ch=>nodeHTML(T,d,ch,0,[ch.id],ed)).join('')||'<p class="muted small">لا توجد عناصر بعد.</p>'}
   ${ed?`<button class="btn sm ghost" data-act="tAdd" data-t="${T.k}" data-d="${d.id}" data-p="" data-l="0">+ إضافة ${T.levels[0].label}</button>`:''}</div>`:''}</div>`;
@@ -1576,6 +1576,7 @@ function moveModal(title,what,cur,targets,onPick){
   `<button class="btn" data-act="mvGo">نقل</button><button class="btn line" data-act="mClose">إلغاء</button>`,
   {targets,onPick,mount:()=>{const q=$('#mvQ'),sel=$('#mvSel');q.addEventListener('input',()=>{const v=normAr(q.value.trim());[...sel.options].forEach(o=>{o.hidden=!!v&&!normAr(o.textContent).includes(v)})})}});
 }
+function domReorder(T,dId,tId,after){const doms=sortO(vals(T.coll)).filter(x=>x.id!==dId);let i=doms.findIndex(x=>x.id===tId);if(i<0)return;if(after)i++;doms.splice(i,0,D[T.coll][dId]);doms.forEach((x,k)=>{if(x.order!==k+1)mutate(T.coll,x.id,o=>{o.order=k+1})});toast('تم تغيير ترتيب المجال ✔')}
 function domMove(T,dId){const d=D[T.coll][dId];if(!d)return;const others=sortO(vals(T.coll)).filter(x=>x.id!==dId),key=T.levels[0].key,n=(d[key]||[]).length;
   openModal('نقل المجال',`<div class="owner-card"><b>المجال: ${esc(d.name)}</b><div class="small muted">${n} ${esc(T.levels[0].label)} بكل ما تحتها من عناصر وبرامج وشواهد</div></div>
   <h3>١) تغيير ترتيبه بين المجالات</h3><div class="fld"><select id="dmPos" class="inp"><option value="">في آخر المجالات</option>${others.map(x=>`<option value="${x.id}">قبل: ${esc(x.name)}</option>`).join('')}</select></div><button class="btn sm" data-act="dmOrder" data-t="${T.k}" data-d="${dId}">تطبيق الترتيب</button>
@@ -1606,22 +1607,22 @@ function mvProgTo(T,dId,pth,x,t){{
 
 /* ============ السحب والإفلات في الخطط ============ */
 (function(){let S=null;const TH=8;
-  const clear=()=>document.querySelectorAll('.drop-ok,.drop-no').forEach(e=>e.classList.remove('drop-ok','drop-no'));
-  function valid(z){if(!S||!z)return false;const T=TREES[z.dataset.t];if(z.dataset.t!==S.t)return false;const l=+z.dataset.l,zp=z.dataset.p?z.dataset.p.split('.'):[];
+  const clear=()=>document.querySelectorAll('.drop-ok,.drop-no,.drop-bef,.drop-aft').forEach(e=>e.classList.remove('drop-ok','drop-no','drop-bef','drop-aft'));
+  function valid(z){if(!S||!z)return false;const T=TREES[z.dataset.t];if(z.dataset.t!==S.t)return false;if(S.kind==='dom')return z.dataset.l==='-1'&&z.dataset.d!==S.d;const l=+z.dataset.l,zp=z.dataset.p?z.dataset.p.split('.'):[];
     if(S.kind==='node'){const sl=S.path.length-1;if(l!==sl-1)return false;return !(z.dataset.d===S.d&&zp.join('.')===S.path.slice(0,-1).join('.'))}
     if(l!==T.levels.length-1)return false;return !(z.dataset.d===S.d&&zp.join('.')===S.path.join('.'))}
   document.addEventListener('pointerdown',e=>{const h=e.target.closest('.dragh');if(!h||e.button>0)return;e.preventDefault();
     S={kind:h.dataset.drag,t:h.dataset.t,d:h.dataset.d,path:h.dataset.p?h.dataset.p.split('.'):[],x:h.dataset.x,x0:e.clientX,y0:e.clientY,on:false,el:h};try{h.setPointerCapture(e.pointerId)}catch(_){}});
   document.addEventListener('pointermove',e=>{if(!S)return;if(!S.on){if(Math.hypot(e.clientX-S.x0,e.clientY-S.y0)<TH)return;S.on=true;
-      const T=TREES[S.t],dom=D[T.coll][S.d],lab=S.kind==='prog'?((getNode(dom,T,S.path).programs||[]).find(q=>q.id===S.x)||{}).name:nLab(getNode(dom,T,S.path)||{});
+      const T=TREES[S.t],dom=D[T.coll][S.d],lab=S.kind==='dom'?'المجال: '+dom.name:S.kind==='prog'?((getNode(dom,T,S.path).programs||[]).find(q=>q.id===S.x)||{}).name:nLab(getNode(dom,T,S.path)||{});
       S.g=document.createElement('div');S.g.className='drag-ghost';S.g.textContent='⠿ '+(lab||'');document.body.appendChild(S.g);document.body.classList.add('dragging')}
     e.preventDefault();S.g.style.left=(e.clientX+12)+'px';S.g.style.top=(e.clientY+12)+'px';
     if(e.clientY<60)window.scrollBy(0,-14);else if(e.clientY>innerHeight-60)window.scrollBy(0,14);
     S.g.style.display='none';const z=(document.elementFromPoint(e.clientX,e.clientY)||{}).closest?.('[data-drop]');S.g.style.display='';
-    clear();S.z=null;if(z){if(valid(z)){z.classList.add('drop-ok');S.z=z}else z.classList.add('drop-no')}},{passive:false});
+    clear();S.z=null;if(z){if(valid(z)){z.classList.add('drop-ok');S.z=z;if(S.kind==='dom'){const r=z.getBoundingClientRect();S.after=e.clientY>r.top+r.height/2;z.classList.add(S.after?'drop-aft':'drop-bef')}}else z.classList.add('drop-no')}},{passive:false});
   const end=()=>{if(!S)return;const st=S;S=null;clear();document.body.classList.remove('dragging');if(st.g)st.g.remove();if(!st.on||!st.z)return;
     const T=TREES[st.t],t={d:st.z.dataset.d,path:st.z.dataset.p?st.z.dataset.p.split('.'):[]};
-    if(st.kind==='node')mvNodeTo(T,st.d,st.path,t);else mvProgTo(T,st.d,st.path,st.x,t)};
+    if(st.kind==='dom')domReorder(T,st.d,t.d,st.after);else if(st.kind==='node')mvNodeTo(T,st.d,st.path,t);else mvProgTo(T,st.d,st.path,st.x,t)};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(S){clear();document.body.classList.remove('dragging');if(S.g)S.g.remove();S=null}});
   document.addEventListener('click',e=>{if(e.target.closest('.dragh')){e.stopPropagation();e.preventDefault()}},true);
 })();
